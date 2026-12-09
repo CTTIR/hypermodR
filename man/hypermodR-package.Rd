@@ -24,7 +24,7 @@ Authors:
 \itemize{
   \item R. Heller \email{raban.heller@uni-ulm.de} (affiliation: Ulm University) [copyright holder]
   \item Alexander Studier-Fischer
-  \item Iris Leister
+  \item Simone Rothmiller
   \item Vinzent Forstmeier
   \item Obada T. Al-Halabi
 }
