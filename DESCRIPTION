@@ -3,7 +3,8 @@ Type: Package
 Title: Hyperspectral Modelling and Validation
 Version: 0.1.0
 Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-    role = c("aut", "cre", "cph"))
+    role = c("aut", "cre", "cph"),
+      comment = c(affiliation = "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"))
 Description: Provides interpretable and black-box modelling of
     hyperspectral imaging data with explicit spectral, spatial and temporal
     data contracts, grouped validation, reproducible evaluation, optional
