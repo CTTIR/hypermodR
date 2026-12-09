@@ -5,7 +5,7 @@ title: 'hypermodR: Hyperspectral Modelling and Validation'
 authors:
 - family-names: 'Heller'
   given-names: 'R.'
-  affiliation: "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"
+  affiliation: "Ulm University"
 version: 0.1.0
 doi: 10.5281/zenodo.24426396
 repository-code: https://github.com/CTTIR/hypermodR
