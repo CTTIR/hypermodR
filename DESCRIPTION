@@ -2,8 +2,13 @@ Package: hypermodR
 Type: Package
 Title: Hyperspectral Modelling and Validation
 Version: 0.1.0
-Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-    role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("R.", "Heller", , "raban.heller@uni-ulm.de", role = c("aut", "cre", "cph")),
+    person("Alexander", "Studier-Fischer", role = "aut"),
+    person("Iris", "Leister", role = "aut"),
+    person("Vinzent", "Forstmeier", role = "aut"),
+    person("Obada T.", "Al-Halabi", role = "aut")
+  )
 Description: Provides interpretable and black-box modelling of
     hyperspectral imaging data with explicit spectral, spatial and temporal
     data contracts, grouped validation, reproducible evaluation, optional

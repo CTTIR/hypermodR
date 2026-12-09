@@ -6,6 +6,14 @@ authors:
 - family-names: 'Heller'
   given-names: 'R.'
   affiliation: Ulm University
+- family-names: Studier-Fischer
+  given-names: Alexander
+- family-names: Leister
+  given-names: Iris
+- family-names: Forstmeier
+  given-names: Vinzent
+- family-names: Al-Halabi
+  given-names: Obada T.
 version: 0.1.0
 doi: 10.5281/zenodo.24426396
 repository-code: https://github.com/CTTIR/hypermodR
