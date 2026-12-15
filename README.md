@@ -13,7 +13,7 @@ software for research. Executable interfaces, technical qualification
 and scientific validity are separate states. No clinical performance or
 general instrument compatibility is claimed.
 
-| Route | Current scope | Qualification boundary |
+| Route | Current scope | Qualification boundary | 
 |----|----|----|
 | R models | Grouped statistical, chemometric and conventional learning adapters | Synthetic tests; optional R engines require their packages |
 | Data bridges | S4 datasets/sequences, S3 source conversion and bounded blocks | Synthetic and companion fixtures; camera profiles remain unqualified |
