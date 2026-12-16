@@ -544,3 +544,22 @@ test_that("reference uncertainty follows verified samples only", {
   a$uncertainty <- u
   expect_error(hm_from_hv_block(a), "calibration")
 })
+
+test_that("the observation receipt is verified before model conversion", {
+  b <- spectral_fixture()
+  b$provenance$observation_sha256 <- strrep("d", 64)
+  local_mocked_bindings(
+    .hm_require = function(package) invisible(TRUE),
+    .hm_reader_api = function(package, symbol) {
+      expect_identical(symbol, "hv_validate_block")
+      function(x) identical(x, b)
+    }
+  )
+  expect_s4_class(hm_from_hv_block(b), "HMSequence")
+  a <- b
+  a$values[1] <- 999
+  expect_error(hm_from_hv_block(a), "receipt")
+  a <- b
+  a$bands$wavelength[1] <- 511
+  expect_error(hm_from_hv_block(a), "receipt")
+})

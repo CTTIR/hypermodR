@@ -95,6 +95,31 @@ source rights, transfer performance and clinical intended use need independent
 evidence. No protocol validation alone establishes scientific qualification.
 
 
+## Trace what happens when predictions are withheld
+
+Compute the error among retained cases only. The least confident of the
+four predictions is wrong. Removing it reduces the observed error to zero
+while retaining three of the four cases. A threshold of one retains none.
+
+```{r selective-risk, fig.width=6.5, fig.height=4.1, fig.alt="Risk among retained classifications is one quarter at full coverage. The error falls to zero after excluding a single incorrect case."}
+risk <- hm_reliability(pred, reference)$coverage_risk
+if (!all(is.na(risk$risk[risk$coverage == 0])) ||
+      !all(risk$risk[risk$coverage == .75] == 0)) {
+  cli::cli_abort("Unexpected coverage calculation.")
+}
+keep <- risk$coverage > 0
+plot(risk$coverage[keep], risk$risk[keep], xlim = c(0, 1),
+     ylim = c(0, .35), pch = 19, cex = 1.4, las = 1,
+     xlab = "Retained share", ylab = "Error on retained cases",
+     main = "Coverage and error for four synthetic cases", col = "#00796B")
+text(.98, .25, "All four retained", pos = 2, col = "#173451")
+risk
+```
+
+A missing risk at zero coverage is essential. Reporting zero there
+would reward a system that never predicts. Select abstention rules
+using development data, then report coverage and errors together.
+
 ## Reconstruction coordinates
 
 Preprocessing can change both units and the number of spectral features. A

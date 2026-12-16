@@ -66,3 +66,68 @@ gru, transformer and state_space package references. Python temporal references
 have separate causal/chunk/reset tests; the R callback above is framewise.
 Live Cubert/cuvis SDK scaling, enumeration, device calibration and source-rate
 qualification remain pending.
+
+## Reconstruct a time course from original slots
+
+The following compact example represents a selected window from one
+synthetic recording. Slot 12 is absent, slot 14 is present but unusable
+and sampling is irregular. A fixed detector window contains six pixels.
+Estimate the mean of band 2 separately for each slot. Preserve the
+unusable observation as missing.
+
+```{r recorded-slots}
+frames <- data.frame(
+  frame_id = paste0("frame", 1:6), slot = c(10L, 11L, 13L, 14L, 15L, 16L),
+  sequence_id = "run", acquisition_id = "camera",
+  time = c(0, .08, .39, .48, .57, .68),
+  capture_tick = c("0", "80", "390", "480", "570", "680"),
+  clock_id = "demo", segment = 1L, timing_quality = "ordered"
+)
+d <- c(2L, 3L, 2L, 6L)
+signal <- array(rep(c(4, 6, 10, 7, 5, 3), each = 12), d)
+block <- list(
+  values = signal, valid = array(TRUE, d),
+  spatial = array(TRUE, d[c(1, 2, 4)]), band_valid = matrix(TRUE, 2, 6),
+  quality = array(NA_integer_, d[c(1, 2, 4)]), frames = frames,
+  bands = data.frame(native_index = c(4L, 11L), wavelength = c(530, 610)),
+  geometry = list(origin = c(0, 0), transform = diag(3)),
+  quantity = list(domain = "unknown", unit = "native", applied = FALSE),
+  provenance = list(source_sha256 = strrep("a", 64),
+                    interpretation = "synthetic", product = "test")
+)
+block$valid[, , , 4] <- FALSE
+recording <- hm_from_hv_block(block)
+series <- vapply(frames$frame_id, function(id) {
+  selection <- list(frame_id = id, bands = 2L)
+  if (!any(hm_read_block(recording, selection)$valid)) return(NA_real_)
+  hm_pool(recording, selection = selection)$values[1]
+}, numeric(1))
+if (!identical(unname(series), c(4, 6, 10, NA_real_, 5, 3))) {
+  cli::cli_abort("The slot sequence or the masked frame changed.")
+}
+```
+
+```{r elapsed-plot, fig.width=7, fig.height=4.1, fig.alt="The synthetic series has two short connected segments and an isolated point. Absent and unsupported observations are never joined."}
+t <- frames$time
+plot(t, series, pch = 19, col = "#1565C0", ylim = c(0, 12),
+     xlab = "Elapsed seconds", ylab = "Mean native value",
+     main = "Band 11 in the original recording")
+joins <- diff(frames$slot) == 1L & diff(t) <= .15 &
+  is.finite(head(series, -1)) & is.finite(tail(series, -1))
+i <- which(joins)
+segments(t[i], series[i], t[i + 1], series[i + 1], col = "#1565C0", lwd = 2)
+text(t, series, frames$slot, pos = 3, col = "#173451")
+points(t[4], 0, pch = 4, col = "#C35314", lwd = 2)
+text(t[4], 0, "Excluded slot 14", pos = 3, col = "#C35314", cex = .85)
+```
+
+The cross marks an exclusion along the axis. It contributes no measured
+zero. Choose gap limits from the protocol. A mean over all six frames
+would erase these boundaries and ignore the irregular intervals.
+
+For a real scan or video, replace the fixture with the unmodified result
+of `hypervideoR::hv_read_block()` from the
+[recorded replay guide](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd).
+The adapter verifies a native observation receipt before selection.
+Use `frame_id` to select frames and retain the original `slot` for reporting.
+Group related frames and overlapping windows together during validation.

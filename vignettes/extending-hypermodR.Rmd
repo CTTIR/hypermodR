@@ -76,3 +76,31 @@ extensions require installed resources addressed through `system.file()`, exact
 artefact hashes/rights and numerical parity. Do not load code from mutable
 remote repositories or use private development paths at runtime. Read the
 architecture, interoperability and backend specifications for acceptance criteria.
+
+## Challenge the adapter with an identity collision
+
+Verify that changing the observation order also moves the corresponding
+spectra. Then deliberately repeat an observation identifier. An extension
+must reject that input before it reaches a model.
+
+```{r adapter-controls}
+reordered <- source
+reordered$observations <- source$observations[2:1, , drop = FALSE]
+reordered$values <- source$values[2:1, , drop = FALSE]
+one <- hm_spectra(hm_as_dataset(reordered), list(observation_id = "a"))
+bad <- source
+bad$observations$observation_id <- c("a", "a")
+rejected <- tryCatch({
+  hm_as_dataset(bad)
+  FALSE
+}, error = function(e) grepl("duplicate metadata key", conditionMessage(e)))
+if (!rejected || !all(one$values[1, ] == c(1, 3, 5))) {
+  cli::cli_abort("Adapter identity controls failed.")
+}
+one$observations
+one$values
+```
+
+Keep this asymmetric example in an adapter test suite. Extend it with
+a missing wavelength and an explicitly unavailable band before
+supporting instruments with incomplete spectral metadata.

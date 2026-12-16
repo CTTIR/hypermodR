@@ -122,3 +122,35 @@ unlink(run, recursive = TRUE)
 held-out units and reports conditional uncertainty. Such small demonstration
 budgets are not precision recommendations. `hm_compare()` pairs identical
 support; it does not turn a zero-containing interval into a significance claim.
+
+## Inspect every held-out subject
+
+Repeat the fixed workflow on the other folds. Each spectrum should appear
+once. Plot residuals by subject so a systematic offset in one group cannot
+hide behind a single pooled error. The order follows the synthetic subject
+identifiers.
+
+```{r subject-residuals, fig.width=7, fig.height=4.4, fig.alt="Held-out residuals for twelve synthetic subjects, with a zero line and one box per subject."}
+results <- lapply(splits$folds, function(part) {
+  ids <- data@observations$observation_id[part$test]
+  test <- hm_spectra(data, list(observation_id = ids))
+  pred <- hm_predict(hm_fit(workflow, data, part), test)
+  data.frame(id = ids, group = test$observations$subject_id,
+             error = pred$values - test$observations$response)
+})
+held <- do.call(rbind, results)
+if (anyDuplicated(held$id) ||
+      !setequal(held$id, data@observations$observation_id)) {
+  cli::cli_abort("Outer folds did not cover each observation once.")
+}
+held$subject <- match(held$group, unique(data@observations$subject_id))
+boxplot(error ~ subject, data = held, col = "#A6DDD4", border = "#173451",
+        xlab = "Synthetic subject", ylab = "Prediction minus reference",
+        main = "Held-out errors across all folds", las = 1)
+abline(h = 0, col = "#C35314", lwd = 2, lty = 2)
+sqrt(mean(held$error^2))
+```
+
+The plotted groups share training data across folds. Use this display
+to inspect errors. Treating every residual as an independent replicate
+would overstate the precision of the performance estimate.

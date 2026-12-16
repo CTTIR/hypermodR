@@ -65,3 +65,39 @@ handoffs use `hm_annotation_contract()`, `hm_export_annotations()` and
 A common class name is insufficient evidence of compatibility. Spatial datasets
 need explicit geometry and explicit `hm_pool()` before a spectrum model; RGB
 and parameter maps are distinct assets, never replacements for full spectra.
+
+## Pool a spatial window and verify its denominator
+
+Use a non-square image so a row and column swap changes the answer.
+One pixel is unknown in the source mask. Another is missing only in
+the third band. Complete-spectrum pooling retains four pixels, whereas
+the first two bands share five.
+
+```{r spatial-pooling}
+values <- array(seq_len(18), c(2, 3, 3))
+values[2, 3, 3] <- NA_real_
+mask <- matrix(TRUE, 2, 3)
+mask[1, 1] <- NA
+image <- hm_dataset(
+  values,
+  data.frame(observation_id = "one", image_id = "scene", acquisition_id = "a"),
+  data.frame(wavelength = c(520, 610, 700)),
+  geometry = list(origin = c(0, 0), transform = diag(3)),
+  provenance = list(spatial_masks = list(mask))
+)
+full <- hm_pool(image)
+pair <- hm_pool(image, selection = list(bands = 1:2))
+if (full$provenance$eligible_pixels != 4 ||
+      pair$provenance$eligible_pixels != 5 ||
+      full$values[1] != mean(2:5)) {
+  cli::cli_abort("Pooling used the wrong support.")
+}
+data.frame(bands = c("1 to 3", "1 and 2"),
+           pixels = c(full$provenance$eligible_pixels,
+                      pair$provenance$eligible_pixels),
+           first_band_mean = c(full$values[1], pair$values[1]))
+```
+
+The first band did not change. The pixels contributing to its mean did.
+For comparisons across sensors, retain the band map and mask hash and
+choose common support before reducing either image.

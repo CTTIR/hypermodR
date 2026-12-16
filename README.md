@@ -149,6 +149,11 @@ with `hm_fit()`. Automated runtime resolution requires Linux x86_64.
 
 ## Guides
 
+Open the installed guides with `vignette(package = "hypermodR")` after
+building the vignettes. Start with `vignette("cubert-video", package = "hypermodR")`
+for a time course with missing slots. The links below open the runnable
+source for each guide.
+
 | Guide | What you will learn |
 |----|----|
 | [Grouped regression](https://github.com/CTTIR/hypermodR/blob/main/vignettes/hypermodR.Rmd) | Train a model, evaluate a held-out fold and read back a saved run. |

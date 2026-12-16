@@ -134,6 +134,13 @@ hm_from_tivis <- function(
       "unavailable", "declared"
     )
   )
+  evidence <- if (is.list(profile$evidence)) profile$evidence$wavelengths
+  if (!is.null(evidence)) b$wavelength_evidence <- evidence
+  if (identical(evidence, "nominal") || identical(evidence, "unavailable")) {
+    if (identical(evidence, "nominal")) b$nominal_nm <- b$wavelength
+    b$wavelength <- NA_real_
+    b$availability <- "unavailable"
+  }
   out <- hm_dataset(
     x$cube, observations, b, .hm_native_geometry(), list(
       adapter = "tivis.r", profile = profile, radiometric_unit = "unknown",

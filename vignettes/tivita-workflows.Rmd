@@ -69,3 +69,61 @@ from the camera name or the measurement's band count. Radiometric calibration
 remains unknown unless established separately. Masks retain unknown/invalid
 pixels; registered SpecCube, RGB, DICOM and parameter-display assets retain
 distinct roles. A vendor display does not establish quantitative export parity.
+
+## Test orientation with a known corner
+
+Inspect one pixel in the second row, third column of the asymmetric
+fixture. The reference values below follow the array's row-first storage
+order. Mark the first pixel as unknown, then compare the pooled means
+against an independent calculation. This is a fixed acquisition with four
+spectral bands. The band dimension has no time interpretation.
+
+```{r scan-controls, fig.width=6.5, fig.height=4.2, fig.alt="The bottom-right pixel and a five-pixel spatial mean differ by a constant offset across four declared synthetic wavelengths."}
+mask <- matrix(TRUE, 2, 3)
+mask[1, 1] <- NA
+scan <- hm_from_tivis(
+  measurement, hm_tivita_profile(measurement$wavelengths), mask = mask
+)
+corner <- hm_read_block(scan, list(rows = 2L, cols = 3L))
+one <- as.numeric(corner$values)
+pooled <- hm_pool(scan)
+average <- as.numeric(pooled$values)
+if (!all(one == c(6, 12, 18, 24)) ||
+      !all(average == c(4, 10, 16, 22)) ||
+      pooled$provenance$eligible_pixels != 5) {
+  cli::cli_abort("The corner or the support changed.")
+}
+matplot(measurement$wavelengths, cbind(one, average), type = "b",
+        col = c("#1565C0", "#00796B"), lwd = 2, pch = c(16, 1),
+        xlab = "Declared wavelength (nm)", ylab = "Synthetic value",
+        main = "Check the corner before pooling")
+legend("topleft", c("Row 2, column 3", "Supported mean"),
+       col = c("#1565C0", "#00796B"), lty = 1:2, pch = c(16, 1), bty = "n")
+```
+
+### Compare a profiled reader with native storage
+
+The bundled SpecCube is small enough to verify against its complete
+native array. A nominal axis stays available for auditing. It cannot
+establish measured wavelengths for a physical model.
+
+```{r bundled-scan, eval=requireNamespace("tivis.r", quietly=TRUE) && "tivis_profile" %in% getNamespaceExports("tivis.r")}
+file <- tivis.r::tivis_example_file()
+sample_scan <- tivis.r::tivis_measurement(file)
+axis <- tivis.r::tivis_get_wavelengths(dim(sample_scan$cube)[3])
+make_profile <- getExportedValue("tivis.r", "tivis_profile")
+profile <- make_profile(
+  file, list(wavelengths = axis), list(wavelengths = "nominal")
+)
+native <- hm_from_tivis(sample_scan, profile)
+tile <- hm_read_block(native, list(rows = 1:2, cols = 2:4, bands = 1:3))
+if (!all(is.na(tile$band_map$wavelength)) ||
+      !all(tile$band_map$nominal_nm == axis[1:3])) {
+  cli::cli_abort("Nominal wavelengths were promoted.")
+}
+tile$band_map[, c("native_index", "nominal_nm", "wavelength_evidence")]
+```
+
+For a large recording use a bounded source through
+[hypervideoR](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/native-files.Rmd).
+Keep orientation, spatial registration and radiometric evidence separate.
