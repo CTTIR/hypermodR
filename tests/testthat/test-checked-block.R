@@ -398,7 +398,13 @@ test_that("conditional support cannot be relabelled as physical", {
   b$quantity$applied <- TRUE
   y <- hm_as_hsi_cube(hm_from_hv_block(b), "a", "f2")
   expect_identical(y$metadata$processing_mode, "reflectance")
-  expect_identical(hyperspectR::hs_physical(y)$data, y$data)
+  expect_identical(y$metadata$value_unit, "fraction")
+  expect_true(y$metadata$scale_applied)
+  expect_identical(y$metadata$encoding, "fraction")
+  if ("hs_physical" %in% getNamespaceExports("hyperspectR")) {
+    physical <- getExportedValue("hyperspectR", "hs_physical")
+    expect_identical(physical(y)$data, y$data)
+  }
 })
 
 test_that("a lazy selection retains support scope and the original frame warning", {
