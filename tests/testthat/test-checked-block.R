@@ -522,7 +522,14 @@ test_that("reference uncertainty follows verified samples only", {
     cube <- hm_as_hsi_cube(hm_from_hv_block(ref), "a", "f2")
     expect_true(is.na(cube$metadata$hypermodR$frame_index$frame_flags))
     expect_null(cube$metadata$frame_flags)
-    expect_identical(hyperspectR::hs_physical(cube)$data, cube$data)
+    if ("hs_physical" %in% getNamespaceExports("hyperspectR")) {
+      physical <- getExportedValue("hyperspectR", "hs_physical")
+      expect_identical(physical(cube)$data, cube$data)
+    }
+    expect_identical(
+      cube$metadata$hypermodR$hv_qc$uncertainty,
+      u[, , , 2, drop = FALSE]
+    )
   }
   a <- b
   a$uncertainty[1] <- 42
