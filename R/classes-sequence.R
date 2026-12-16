@@ -1,7 +1,10 @@
 .hm_clock_groups <- function(f) {
-  fields <- intersect(c("sequence_id","acquisition_id","clock_id","segment"), names(f))
-  key <- lapply(f[fields], function(x) match(x,unique(x)))
-  split(seq_len(nrow(f)), do.call(paste,c(key,sep="/")))
+  fields <- intersect(
+    c("sequence_id", "acquisition_id", "clock_id", "segment"),
+    names(f)
+  )
+  key <- lapply(f[fields], function(x) match(x, unique(x)))
+  split(seq_len(nrow(f)), do.call(paste, c(key, sep = "/")))
 }
 .hm_timing_quality <- function(f) {
   quality <- rep("ordered", nrow(f))
@@ -75,13 +78,18 @@
         .hm_abort("Observations must link to known frames.")
       }
       linked <- match(object@observations$frame_id, f$frame_id)
-      if (any(
-        object@observations$acquisition_id != f$acquisition_id[linked]
-      )) {
+      if (
+        any(
+          object@observations$acquisition_id != f$acquisition_id[linked]
+        )
+      ) {
         .hm_abort("Observation acquisition disagrees with frame identity.")
       }
-      if ("sequence_id" %in% names(object@observations) &&
-          any(object@observations$sequence_id != f$sequence_id[linked])) {
+      if (
+        "sequence_id" %in%
+          names(object@observations) &&
+          any(object@observations$sequence_id != f$sequence_id[linked])
+      ) {
         .hm_abort("Observation sequence disagrees with frame identity.")
       }
       if (any(!f$frame_id %in% object@observations$frame_id)) {

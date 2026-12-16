@@ -5,7 +5,7 @@
   if (methods::is(data, "HMDataset")) {
     methods::validObject(data)
     obs <- data@observations
-    if (methods::is(data,"HMSequence")) {
+    if (methods::is(data, "HMSequence")) {
       f <- data@frame_index
       obs$sequence_id <- f$sequence_id[match(obs$frame_id, f$frame_id)]
     }
@@ -18,10 +18,22 @@
   .hm_abort("Observation table required.")
 }
 .hm_split_groups <- function(obs, task) {
-  unique(c(task$groups, intersect(
-    c("subject_id", "procedure_id", "wound_id", "sequence_id",
-      "acquisition_id", "source_lineage_id", "source_sha256", "recording_id"), names(obs)
-  )))
+  unique(c(
+    task$groups,
+    intersect(
+      c(
+        "subject_id",
+        "procedure_id",
+        "wound_id",
+        "sequence_id",
+        "acquisition_id",
+        "source_lineage_id",
+        "source_sha256",
+        "recording_id"
+      ),
+      names(obs)
+    )
+  ))
 }
 .hm_components <- function(obs, groups) {
   n <- nrow(obs)
@@ -236,10 +248,19 @@ hm_split <- function(
           }
         )
       }
-      if (!is.null(p$inner) && task$type %in% c("classification","ordinal","segmentation")) {
+      if (
+        !is.null(p$inner) &&
+          task$type %in% c("classification", "ordinal", "segmentation")
+      ) {
         for (z in p$inner) {
-          if (!setequal(unique(y[z$train]),unique(y)) || !setequal(unique(y[z$test]),unique(y))) {
-            .hm_abort("Incomplete class support in inner grouped fold.", "hm_split_error")
+          if (
+            !setequal(unique(y[z$train]), unique(y)) ||
+              !setequal(unique(y[z$test]), unique(y))
+          ) {
+            .hm_abort(
+              "Incomplete class support in inner grouped fold.",
+              "hm_split_error"
+            )
           }
         }
       }

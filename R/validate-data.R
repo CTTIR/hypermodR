@@ -118,29 +118,42 @@
   bands
 }
 .hm_source <- function(x) {
-  if (is.numeric(x) &&
-    length(dim(x)) %in%
-      2:3 && all(
-    dim(x) >
-      0
-  )) {
+  if (
+    is.numeric(x) &&
+      length(dim(x)) %in%
+        2:3 &&
+      all(
+        dim(x) > 0
+      )
+  ) {
     return(dim(x))
   }
-  if (is.list(x) && identical(x$reader, "hv_block") &&
-      is.integer(x$dim) && length(x$dim) == 3L && all(x$dim > 0) &&
-      is.character(x$hash) && length(x$hash) == 1L) return(x$dim)
-  if (is.list(x) &&
-    identical(x$reader, "rds") &&
-    is.character(x$locator) &&
-    length(x$locator) ==
-      1L && is.character(x$hash) &&
-    length(x$hash) ==
-      1L && is.numeric(x$dim) &&
-    length(x$dim) ==
-      3L && all(
-    is.finite(x$dim) &
-      x$dim > 0 & x$dim == floor(x$dim)
-  )) {
+  if (
+    is.list(x) &&
+      identical(x$reader, "hv_block") &&
+      is.integer(x$dim) &&
+      length(x$dim) == 3L &&
+      all(x$dim > 0) &&
+      is.character(x$hash) &&
+      length(x$hash) == 1L
+  ) {
+    return(x$dim)
+  }
+  if (
+    is.list(x) &&
+      identical(x$reader, "rds") &&
+      is.character(x$locator) &&
+      length(x$locator) == 1L &&
+      is.character(x$hash) &&
+      length(x$hash) == 1L &&
+      is.numeric(x$dim) &&
+      length(x$dim) == 3L &&
+      all(
+        is.finite(x$dim) &
+          x$dim > 0 &
+          x$dim == floor(x$dim)
+      )
+  ) {
     return(x$dim)
   }
   .hm_abort(

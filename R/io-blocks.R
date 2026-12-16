@@ -310,16 +310,26 @@ methods::setMethod(
       if (length(ir) != length(r) || length(ic) != length(c)) {
         .hm_abort("Checked blocks require in-bounds windows.")
       }
-      qc <- list(valid = qc$valid[r,c,b,f,drop=FALSE],
-                 spatial = qc$spatial[r,c,f,drop=FALSE],
-                 band_valid = qc$band_valid[b,f,drop=FALSE],
-                 quality = qc$quality[r,c,f,drop=FALSE])
+      qc <- list(
+        valid = qc$valid[r, c, b, f, drop = FALSE],
+        spatial = qc$spatial[r, c, f, drop = FALSE],
+        band_valid = qc$band_valid[b, f, drop = FALSE],
+        quality = qc$quality[r, c, f, drop = FALSE]
+      )
     }
     list(
-      frames = if (methods::is(x,"HMSequence")) x@frame_index[f,,drop=FALSE] else NULL,
-      qc = qc, values = values, valid = valid, observations = obs,
+      frames = if (methods::is(x, "HMSequence")) {
+        x@frame_index[f, , drop = FALSE]
+      } else {
+        NULL
+      },
+      qc = qc,
+      values = values,
+      valid = valid,
+      observations = obs,
       band_map = .hm_band_map(x, b),
-      geometry = g, provenance = x@provenance
+      geometry = g,
+      provenance = x@provenance
     )
   }
 )

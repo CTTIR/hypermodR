@@ -35,11 +35,15 @@ hm_portable_sequence <- function(
   t <- frame_index$time
   provenance$timing_quality <- list(
     missing = which(is.na(t)),
-    duplicate = sort(as.integer(unlist(lapply(.hm_clock_groups(frame_index), function(i) {
-      i[!is.na(t[i]) & duplicated(t[i])]
-    })))),
+    duplicate = sort(as.integer(unlist(lapply(
+      .hm_clock_groups(frame_index),
+      function(i) {
+        i[!is.na(t[i]) & duplicated(t[i])]
+      }
+    )))),
     reversed = which(.hm_timing_quality(frame_index) == "reversed"),
-    nominal_fps = NA_real_, time_policy = "source values unchanged"
+    nominal_fps = NA_real_,
+    time_policy = "source values unchanged"
   )
   hm_sequence(frames, frame_index, observations, bands, geometry, provenance)
 }

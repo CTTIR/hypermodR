@@ -50,8 +50,12 @@ hm_as_dataset.default <- function(x, profile = NULL, ...) {
   restoration <- x$metadata$hypermodR
   restoration$cube_identity <- NULL
   .hm_hash(list(
-    data = x$data, wavelengths = x$wavelengths, fwhm = x$fwhm,
-    mask = x$mask, restoration = restoration, metadata = x$metadata[setdiff(names(x$metadata),"hypermodR")]
+    data = x$data,
+    wavelengths = x$wavelengths,
+    fwhm = x$fwhm,
+    mask = x$mask,
+    restoration = restoration,
+    metadata = x$metadata[setdiff(names(x$metadata), "hypermodR")]
   ))
 }
 #' @rdname hm_as_dataset
@@ -171,8 +175,8 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
   p$frame_index <- z$frames
   p$hv_qc <- z$qc
   if (!is.null(z$qc)) {
-    p$hv_qc$valid <- z$qc$valid[,,ord,,drop=FALSE]
-    p$hv_qc$band_valid <- z$qc$band_valid[ord,,drop=FALSE]
+    p$hv_qc$valid <- z$qc$valid[, , ord, , drop = FALSE]
+    p$hv_qc$band_valid <- z$qc$band_valid[ord, , drop = FALSE]
   }
   p$native_band_map <- b
   p$sorted_to_native <- b$native_index[ord]
@@ -199,7 +203,9 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     }
     mask <- x@provenance$spatial_masks[[i]]
   }
-  if (!is.null(z$qc)) mask <- matrix(z$qc$spatial,dim(z$values)[1],dim(z$values)[2])
+  if (!is.null(z$qc)) {
+    mask <- matrix(z$qc$spatial, dim(z$values)[1], dim(z$values)[2])
+  }
   p$spatial_masks <- list(mask)
   m$hypermodR <- p
   if (!is.null(mask)) {
