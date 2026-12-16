@@ -1,6 +1,8 @@
 ---
 title: "Extending hypermodR"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Extending hypermodR}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 Extensions must preserve identity, units, input semantics and explicit failures.
 This small local S3 bridge demonstrates conversion to the public S4 container;
 it is not a registration of a new qualified camera or model backend.

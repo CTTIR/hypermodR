@@ -70,3 +70,20 @@ test_that(
     expect_equal(pooled@provenance$support[[1]]$eligible_pixels, 6)
   }
 )
+
+test_that("workbench source summaries reflect the admitted example", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("bslib")
+  skip_if_not_installed("callr")
+  shiny::testServer(.hm_app_server, {
+    session$flushReact()
+    expect_match(output$summary, "Choose a source")
+    session$setInputs(example = 1)
+    expect_match(output$summary, "96 observations")
+    expect_match(output$summary, "8 bands")
+    expect_match(output$summary, "Synthetic")
+    expect_equal(length(unique(state$dataset@observations$subject_id)), 12L)
+    expect_identical(state$status, "imported")
+    expect_null(state$job)
+  })
+})

@@ -1,6 +1,8 @@
 ---
 title: "A grouped hyperspectral workflow"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{A grouped hyperspectral workflow}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 hypermodR brings hyperspectral data, train-only preprocessing, grouped modelling
 and explicit evaluation into one R workflow. It is development software for
 research. Executable interfaces, technical qualification and scientific validity
@@ -48,6 +53,13 @@ is claimed.
 | Neural models | Package-owned trainable references and named upstream admission contracts | No named pretrained model scientifically qualified |
 | Runtime setup | Explicit resolver, reviewed manifest, isolated installation and owned workers | Automated resolver: Linux x86_64 only; exact live smoke/parity required |
 | Workbench | Local Shiny workflow using the same package API | Browser/accessibility qualification tracked separately |
+
+## Quickstart
+
+To run this example interactively, see the
+[Shiny workbench](https://github.com/CTTIR/hypermodR/blob/main/vignettes/shiny-workbench.Rmd).
+For frame-level analyses, start with the
+[Cubert sequence example](https://github.com/CTTIR/hypermodR/blob/main/vignettes/cubert-video.Rmd).
 
 The synthetic regression uses subjects as independent units. All bands are
 measured synthetic coordinates in nm; radiometry is arbitrary. No biological

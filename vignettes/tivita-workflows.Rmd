@@ -1,6 +1,8 @@
 ---
 title: "TIVITA workflows"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{TIVITA workflows}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 This example checks source orientation, not a camera. The only admitted profile
 here is a synthetic y,x,band declaration. Tissue, Mini and Surgery device/export
 profiles require independent calibration and reference-output evidence.

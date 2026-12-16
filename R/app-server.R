@@ -496,23 +496,23 @@
       )
     }
   )
-  output$summary <- shiny::renderPrint(
-    {
-      tick()
-      if (is.null(state$dataset)) {
-        "No data imported."
-      } else {
-        list(
-          kind = state$dataset@data_kind,
-          observations = nrow(
-                              state$dataset@observations),
-          bands = nrow(state$dataset@bands),
-          synthetic = isTRUE(
-                             state$dataset@provenance$synthetic)
-        )
-      }
+  output$summary <- shiny::renderText({
+    tick()
+    if (is.null(state$dataset)) {
+      return("Choose a source above to review its observations and bands.")
     }
-  )
+    paste(
+      state$dataset@data_kind,
+      paste(nrow(state$dataset@observations), "observations"),
+      paste(nrow(state$dataset@bands), "bands"),
+      if (isTRUE(state$dataset@provenance$synthetic)) {
+        "Synthetic"
+      } else {
+        "No synthetic flag"
+      },
+      sep = " \u00b7 "
+    )
+  })
   output$annotation <- shiny::renderPrint(
     {
       tick()

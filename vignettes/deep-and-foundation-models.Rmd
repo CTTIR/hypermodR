@@ -1,6 +1,8 @@
 ---
 title: "Deep and foundation models"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Deep and foundation models}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 Model declarations do not download weights or import upstream Python. This
 example makes named classification specifications only; no pretrained inference
 or scientific result is produced.

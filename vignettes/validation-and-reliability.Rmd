@@ -1,6 +1,8 @@
 ---
 title: "Validation and reliability"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Validation and reliability}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 This exact-value example evaluates four synthetic classification observations.
 Subjects are the independent units; the score is a pooled descriptive estimand,
 not a clinical or external validation claim.

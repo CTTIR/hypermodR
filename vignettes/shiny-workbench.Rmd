@@ -1,6 +1,8 @@
 ---
 title: "The Shiny workbench"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{The Shiny workbench}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 The workbench uses the same R objects and numerical functions. Its synthetic
 example predicts continuous response with subject-grouped folds. Opening the
 app does not install runtimes or download weights.
@@ -51,15 +56,29 @@ if (!isTRUE(all(methods::validObject(x)))) {
 ```
 
 ```{r launch, eval=FALSE}
-hm_app(launch = TRUE, host = "127.0.0.1", port = NULL)
+install.packages(c("shiny", "bslib", "callr", "processx", "zip"))
+hypermodR::hm_app()
 ```
 
-Use `hm_app(launch = FALSE)` to construct a `shiny.appobj` without starting a
-server. Import an RDS `HMDataset`/`HMSequence` or start with the synthetic example, inspect wavelength and grouping metadata,
-choose the supported task/model and training recipe, run, inspect the held-out
-metrics, and export the reproducible configuration/results. A changed input or
-configuration invalidates stale results. Keep subject IDs in split metadata;
-individual spectra are not independent biological units.
+## Follow a grouped regression
+
+1. In **Import**, choose **Open synthetic example**. Check that the summary
+   reports 96 observations and eight bands.
+2. In **Quality & geometry**, inspect the preview and source units. Confirm
+   the review only after checking calibration, finite bands and geometry.
+3. In **Regions & task**, keep regression with `response` as the reference
+   and `subject_id` as the independent group. The 96 spectra come from
+   twelve subjects, so the split must keep each subject together.
+4. In **Model & runtime**, select the `lm` engine and the R runtime.
+   Validate the configuration. This route needs no Python installation.
+5. On a supported Linux host, choose **Run configured workflow** in **Run**.
+   Review the first held-out fold in **Compare** and use **Export** for the
+   configuration, aggregate metrics and reproduction script.
+
+A changed configuration invalidates the current export. For scripted
+inspection, `hm_app(launch = FALSE)` constructs a `shiny.appobj` without
+starting a server. For acquisition timing and frame-level validation, see
+the [Cubert sequence example](https://github.com/CTTIR/hypermodR/blob/main/vignettes/cubert-video.Rmd).
 
 Uploads are limited to 50 MiB while the app runs; stopping it restores the
 previous Shiny upload limit. Use only trusted RDS files. Bounded fitting and
