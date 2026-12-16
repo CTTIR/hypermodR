@@ -336,9 +336,9 @@ methods::setMethod(
     if (!is.null(x@bands$valid) && !all(x@bands$valid[b] %in% TRUE)) {
       valid[] <- FALSE
     }
+    clear <- isTRUE(x@provenance$frame_flags == 0)
     if (identical(x@provenance$adapter, "cuvis.r") &&
-        (!isTRUE(x@provenance$frame_flags == 0) ||
-          is.null(x@provenance$quality))) {
+          (!clear || is.null(x@provenance$quality))) {
       valid[] <- FALSE
     }
     list(

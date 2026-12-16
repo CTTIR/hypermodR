@@ -150,7 +150,7 @@ hm_as_dataset.hv_sequence <- function(
     .hm_abort("Lazy model reads require storage coordinates.")
   }
   if (identical(profile$policy, "native") &&
-      !is.null(profile$values) && !identical(profile$values, "native")) {
+        !is.null(profile$values) && !identical(profile$values, "native")) {
     .hm_abort("Conditional native support requires native values.")
   }
   sources <- lapply(x$frames$slot, function(i) {
@@ -229,7 +229,8 @@ hm_as_dataset.hv_sequence <- function(
   if (!identical(out$frames$frame_id, original$frame_id)) {
     .hm_abort("Unexpected frame selection.", "hm_source_error")
   }
-  for (field in c("support_scope", "support_reason", "frame_flags", "request")) {
+  fields <- c("support_scope", "support_reason", "frame_flags", "request")
+  for (field in fields) {
     if (!is.null(z$frames[[field]])) original[[field]] <- z$frames[[field]]
   }
   out$frames <- original
@@ -254,9 +255,13 @@ hm_as_dataset.hv_sequence <- function(
 .hm_native_support <- function(b) {
   p <- b$provenance
   f <- b$frames
-  if (!identical(p$policy, "native") && is.null(p[["support"]]) &&
+  if (
+    !identical(p$policy, "native") && is.null(p[["support"]]) &&
       is.null(p$support_digest) && is.null(f$support_scope) &&
-      is.null(f$support_reason)) return(FALSE)
+      is.null(f$support_reason)
+  ) {
+    return(FALSE)
+  }
   evidence <- list(scope = "native", calibrated = FALSE, rule = "native-v1")
   quantity <- list(domain = "unknown", unit = "native", gain = NA_real_,
                    offset = NA_real_, applied = FALSE)
@@ -264,12 +269,16 @@ hm_as_dataset.hv_sequence <- function(
     p$product, f$support_reason, f$frame_flags, f$slot, f$time,
     b$quality, b$valid, b$spatial, b$band_valid
   ), algo = "sha256", serializeVersion = 2L)
-  if (!identical(p$policy, "native") || !identical(p[["support"]], evidence) ||
+  if (
+    !identical(p$policy, "native") || !identical(p[["support"]], evidence) ||
       !identical(f$support_scope, rep("native", nrow(f))) ||
       !is.character(f$support_reason) || anyNA(f$support_reason) ||
       any(!nzchar(f$support_reason)) || !identical(b$quantity, quantity) ||
-      !identical(key, p$support_digest)) {
-    .hm_abort("Missing or inconsistent native support. Read the original block again.")
+      !identical(key, p$support_digest)
+  ) {
+    .hm_abort(
+      "Missing or inconsistent native support. Read the original block again."
+    )
   }
   TRUE
 }

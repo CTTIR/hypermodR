@@ -107,20 +107,20 @@ hm_as_dataset.hsi_cube <- function(
   }
   if (!bound && identical(x$metadata$source, "Cubert")) {
     q <- x$metadata$native_quality
-    if (!is.null(q) && (!is.numeric(q) ||
-        !identical(dim(q), dim(x$data)[1:2]))) {
+    shape <- dim(x$data)[1:2]
+    if (!is.null(q) && (!is.numeric(q) || !identical(dim(q), shape))) {
       .hm_abort("Incompatible Cubert quality plane.", "hm_source_error")
     }
     stored <- x$metadata$stored_flags
     supported <- if (is.null(q) || !isTRUE(x$metadata$frame_flags == 0) ||
-                     (!is.null(stored) && !isTRUE(stored == 0))) {
+                       (!is.null(stored) && !isTRUE(stored == 0))) {
       matrix(FALSE, dim(x$data)[1], dim(x$data)[2])
     } else {
       q == 0 & !is.na(q)
     }
     original <- x$metadata[["stored_quality"]]
     if (!is.null(original)) {
-      if (!is.numeric(original) || !identical(dim(original), dim(x$data)[1:2])) {
+      if (!is.numeric(original) || !identical(dim(original), shape)) {
         .hm_abort("Incompatible original quality plane.", "hm_source_error")
       }
       supported <- supported & !is.na(original) & original == 0
@@ -238,7 +238,7 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
       m$encoding <- "native"
       m$scale_applied <- FALSE
     } else if (isTRUE(q$applied) && identical(q$domain, "reflectance") &&
-               identical(q$unit, "fraction")) {
+                 identical(q$unit, "fraction")) {
       m$processing_mode <- "reflectance"
       m$encoding <- "fraction"
       m$scale_applied <- TRUE

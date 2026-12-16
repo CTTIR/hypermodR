@@ -407,7 +407,7 @@ test_that("conditional support cannot be relabelled as physical", {
   }
 })
 
-test_that("a lazy selection retains support scope and the original frame warning", {
+test_that("lazy selection retains support scope and frame warnings", {
   b <- spectral_fixture()
   desc <- structure(list(
     frames = b$frames, bands = b$bands, shape = dim(b$values),
@@ -430,8 +430,10 @@ test_that("a lazy selection retains support scope and the original frame warning
     .hm_require = function(package) invisible(TRUE),
     .hm_reader_api = function(package, symbol) api[[symbol]]
   )
-  expect_error(hm_as_dataset(desc, list(policy = "native", values = "physical")),
-               "native")
+  expect_error(
+    hm_as_dataset(desc, list(policy = "native", values = "physical")),
+    "native"
+  )
   z <- hm_read_block(hm_as_dataset(desc, list(policy = "native")))
   expect_identical(z$frames$support_scope, b$frames$support_scope)
   expect_identical(z$frames$support_reason, b$frames$support_reason)
@@ -440,8 +442,10 @@ test_that("a lazy selection retains support scope and the original frame warning
 
 test_that("a static Cubert import cannot bypass strict model support", {
   skip_if_not_installed("hyperspectR")
-  a <- hyperspectR::hsi_cube(array(1:4, c(1, 2, 2)), c(500, 600),
-    metadata = list(source = "Cubert", frame_flags = 0L))
+  a <- hyperspectR::hsi_cube(
+    array(1:4, c(1, 2, 2)), c(500, 600),
+    metadata = list(source = "Cubert", frame_flags = 0L)
+  )
   expect_error(hm_pool(hm_as_dataset(a)), "eligible")
   a$metadata$native_quality <- matrix(c(24L, 0L), 1)
   expect_equal(as.vector(hm_pool(hm_as_dataset(a))$values), c(2, 4))
@@ -451,18 +455,22 @@ test_that("a static Cubert import cannot bypass strict model support", {
 
 test_that("a reprocessed Cubert measurement retains source warnings", {
   skip_if_not_installed("hyperspectR")
-  a <- hyperspectR::hsi_cube(array(1:4, c(1, 2, 2)), c(500, 600),
+  a <- hyperspectR::hsi_cube(
+    array(1:4, c(1, 2, 2)), c(500, 600),
     metadata = list(source = "Cubert", frame_flags = 0L, stored_flags = 2L,
-                    native_quality = matrix(0L, 1, 2)))
+                    native_quality = matrix(0L, 1, 2))
+  )
   expect_error(hm_pool(hm_as_dataset(a)), "eligible")
 })
 
 test_that("original and processed quality jointly restrict static import", {
   skip_if_not_installed("hyperspectR")
-  a <- hyperspectR::hsi_cube(array(1:6, c(1, 3, 2)), c(500, 600),
+  a <- hyperspectR::hsi_cube(
+    array(1:6, c(1, 3, 2)), c(500, 600),
     metadata = list(source = "Cubert", frame_flags = 0L, stored_flags = 0L,
                     native_quality = matrix(c(0L, 24L, 0L), 1),
-                    stored_quality = matrix(c(24L, 0L, 0L), 1)))
+                    stored_quality = matrix(c(24L, 0L, 0L), 1))
+  )
   expect_equal(as.vector(hm_pool(hm_as_dataset(a))$values), c(3, 6))
 })
 
