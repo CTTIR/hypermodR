@@ -1,6 +1,7 @@
 #' Import an explicitly profiled TIVITA measurement list
 #' @param x Unclassed tivis_measurement result.
-#' @param profile Explicit hm_tivita_profile declaration.
+#' @param profile Explicit hm_tivita_profile for synthetic fixtures or a
+#'   tivis_profile for a complete native scan verified against its source.
 #' @param observations Explicit source/group identity.
 #' @param assets Asset inventory with role and registration_id columns.
 #' @param registration_id Expected registration identity.
@@ -41,9 +42,31 @@ hm_from_tivis <- function(
     )) {
     .hm_abort("Expected an unclassed tivis measurement list.")
   }
-  if (!is.list(profile) ||
+  source_key <- NULL
+  if (inherits(profile,"tivis_profile")) {
+    .hm_require("tivis.r")
+    if (!is.character(x$path) || length(x$path)!=1L || !file.exists(x$path) ||
+        !identical(profile$contract,"tivita-layout-v1") ||
+        !identical(dim(x$cube),as.integer(c(profile$height,profile$width,profile$bands)))) {
+      .hm_abort("Provide a complete native TIVITA scan with its source profile.","hm_source_error")
+    }
+    read <- getExportedValue("tivis.r","tivis_read_window")
+    for (first in seq.int(1L,profile$width,by=32L)) {
+      cols <- first:min(first+31L,profile$width)
+      z <- read(x$path,cols=cols,profile=profile,space="storage")
+      if (!identical(as.vector(z$data),as.vector(x$cube[,cols,,drop=FALSE]))) {
+        .hm_abort("Native TIVITA values do not match source profile.","hm_source_error")
+      }
+    }
+    source_key <- digest::digest(file=x$path,algo="sha256")
+    if (!is.null(observations$source_sha256) && any(observations$source_sha256!=source_key)) {
+      .hm_abort("Conflicting TIVITA source digest.","hm_source_error")
+    }
+    observations$source_sha256 <- source_key
+  }
+  if (is.null(source_key) && (!is.list(profile) ||
         !identical(profile$id, "tivita-synthetic-yxb-v1") ||
-        !identical(profile$layout, "y,x,band")) {
+        !identical(profile$layout, "y,x,band"))) {
     .hm_abort(
       "Unqualified TIVITA device/export profile.",
       "hm_unsupported_error"
@@ -56,7 +79,7 @@ hm_from_tivis <- function(
     .hm_abort("Expected y,x,band cube.")
   }
   wl <- profile$wavelengths
-  if (is.null(wl)) {
+  if (is.null(wl) || all(is.na(wl))) {
     wl <- rep(NA_real_, d[3])
   }
   if (length(wl) !=

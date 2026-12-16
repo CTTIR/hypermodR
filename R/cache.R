@@ -15,7 +15,12 @@ hm_cache_key <- function(data, state = list()) {
   }
   if (methods::is(data, "HMDataset")) {
     methods::validObject(data)
+    if (!is.null(data@provenance$hv_source)) {
+      h <- .hm_hv_open(data)
+      getExportedValue("hypervideoR","hv_close")(h)
+    }
     for (source in data@sources) {
+      if (is.list(source) && identical(source$reader,"hv_block")) next
       if (!is.numeric(source)) {
         if (!file.exists(source$locator) ||
           !identical(

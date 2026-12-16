@@ -16,7 +16,8 @@ hm_from_tivis(
 \arguments{
 \item{x}{Unclassed tivis_measurement result.}
 
-\item{profile}{Explicit hm_tivita_profile declaration.}
+\item{profile}{Explicit hm_tivita_profile for synthetic fixtures or a
+tivis_profile for a complete native scan verified against its source.}
 
 \item{observations}{Explicit source/group identity.}
 

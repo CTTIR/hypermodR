@@ -1,11 +1,13 @@
+.hm_clock_groups <- function(f) {
+  fields <- intersect(c("sequence_id","acquisition_id","clock_id","segment"), names(f))
+  key <- lapply(f[fields], function(x) match(x,unique(x)))
+  split(seq_len(nrow(f)), do.call(paste,c(key,sep="/")))
+}
 .hm_timing_quality <- function(f) {
   quality <- rep("ordered", nrow(f))
   quality[is.na(f$time)] <- "unavailable"
-  groups <- interaction(f$sequence_id, f$acquisition_id, drop = TRUE)
-  for (idx in split(
-    seq_len(nrow(f)),
-    groups
-  )) {
+  for (idx in .hm_clock_groups(f)) {
+    idx <- idx[!is.na(f$time[idx])]
     t <- f$time[idx]
     dup <- !is.na(t) &
       (duplicated(t) |
@@ -77,6 +79,10 @@
         object@observations$acquisition_id != f$acquisition_id[linked]
       )) {
         .hm_abort("Observation acquisition disagrees with frame identity.")
+      }
+      if ("sequence_id" %in% names(object@observations) &&
+          any(object@observations$sequence_id != f$sequence_id[linked])) {
+        .hm_abort("Observation sequence disagrees with frame identity.")
       }
       if (any(!f$frame_id %in% object@observations$frame_id)) {
         .hm_abort("Every frame must have observation linkage.")

@@ -91,7 +91,11 @@ hm_models <- function(
     }
     models[[i]]$scientific_qualification <- FALSE
   }
-  models <- c(core, refs, models)
+  temporal <- lapply(.hm_temporal_ids(),function(id) list(
+    model_id=id,display_name=id,tasks="temporal",
+    candidate_backend="python_temporal_cpu",package_enabled=FALSE,
+    package_status="optional_runtime_required",scientific_qualification=FALSE))
+  models <- c(core, refs, temporal, models)
   if (!is.null(backend)) {
     models <- Filter(
       function(x) identical(x$candidate_backend, backend),

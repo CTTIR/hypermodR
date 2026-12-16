@@ -11,10 +11,10 @@
 #'   observations and band metadata; recorded content identity must still match
 #'   on reimport. Explicit observations override restored identities.
 #'   hyperannotatR conversion uses a bounded public tile and records
-#'   manifest/revision identity. CUVIS session enumeration and SDK scaling
-#' remain
-#'   blocked pending source-backed fixtures. Conversion does not infer
-#' calibration.
+#'   manifest/revision identity. For annotation tiles supply rows, cols and
+#'   bands in profile. CUVIS sessions require hypervideoR for local reopening.
+#'   Stored measurement reads require all three bounded selections in profile
+#'   and a unique physical slot. Conversion does not infer calibration.
 #' @examples
 #' \donttest{
 #' if (requireNamespace("hyperspectR", quietly = TRUE)) {
@@ -51,7 +51,7 @@ hm_as_dataset.default <- function(x, profile = NULL, ...) {
   restoration$cube_identity <- NULL
   .hm_hash(list(
     data = x$data, wavelengths = x$wavelengths, fwhm = x$fwhm,
-    mask = x$mask, restoration = restoration
+    mask = x$mask, restoration = restoration, metadata = x$metadata[setdiff(names(x$metadata),"hypermodR")]
   ))
 }
 #' @rdname hm_as_dataset
@@ -167,7 +167,13 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
   }
   b <- z$band_map
   ord <- order(b$wavelength)
-  p <- x@provenance
+  p <- z$provenance
+  p$frame_index <- z$frames
+  p$hv_qc <- z$qc
+  if (!is.null(z$qc)) {
+    p$hv_qc$valid <- z$qc$valid[,,ord,,drop=FALSE]
+    p$hv_qc$band_valid <- z$qc$band_valid[ord,,drop=FALSE]
+  }
   p$native_band_map <- b
   p$sorted_to_native <- b$native_index[ord]
   p$inverse_sort <- order(ord)
@@ -176,7 +182,7 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     m <- list()
   }
   p$companion_metadata <- NULL
-  p$geometry <- x@geometry
+  p$geometry <- if (!is.null(x@provenance$hv_source)) z$geometry else x@geometry
   p$source_observations <- z$observations
   fwhm <- if ("fwhm" %in% names(b) &&
                 all(is.finite(b$fwhm))) {
@@ -193,6 +199,7 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     }
     mask <- x@provenance$spatial_masks[[i]]
   }
+  if (!is.null(z$qc)) mask <- matrix(z$qc$spatial,dim(z$values)[1],dim(z$values)[2])
   p$spatial_masks <- list(mask)
   m$hypermodR <- p
   if (!is.null(mask)) {

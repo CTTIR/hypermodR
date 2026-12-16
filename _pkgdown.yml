@@ -23,6 +23,7 @@ reference:
   - hm_from_tivis
   - hm_instrument_profiles
   - hm_portable_sequence
+  - hm_from_hv_block
   - hm_read_block
   - hm_sequence
   - hm_spectra

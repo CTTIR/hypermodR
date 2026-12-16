@@ -235,6 +235,9 @@ methods::setMethod(
           budget <= 0 || bytes > budget) {
       .hm_abort("Selected block exceeds byte budget.", "hm_resource_error")
     }
+    if (!is.null(x@provenance$hv_source)) {
+      return(.hm_hv_read(x, f, r, c, b, obs, budget))
+    }
     values <- array(
       NA_real_, c(
         length(r),
@@ -302,8 +305,19 @@ methods::setMethod(
       cols = !(c %in% seq_len(d[2]))
     )
     g$source_dimensions <- d[1:2]
+    qc <- x@provenance$hv_qc
+    if (!is.null(qc)) {
+      if (length(ir) != length(r) || length(ic) != length(c)) {
+        .hm_abort("Checked blocks require in-bounds windows.")
+      }
+      qc <- list(valid = qc$valid[r,c,b,f,drop=FALSE],
+                 spatial = qc$spatial[r,c,f,drop=FALSE],
+                 band_valid = qc$band_valid[b,f,drop=FALSE],
+                 quality = qc$quality[r,c,f,drop=FALSE])
+    }
     list(
-      values = values, valid = valid, observations = obs,
+      frames = if (methods::is(x,"HMSequence")) x@frame_index[f,,drop=FALSE] else NULL,
+      qc = qc, values = values, valid = valid, observations = obs,
       band_map = .hm_band_map(x, b),
       geometry = g, provenance = x@provenance
     )

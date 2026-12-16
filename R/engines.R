@@ -42,6 +42,9 @@
 }
 
 .hm_fit_engine <- function(model_id, x, y, task, parameters, control) {
+  if (model_id %in% .hm_temporal_ids()) {
+    return(.hm_fit_temporal(model_id,x,y,task,parameters,control))
+  }
   catalog <- .hm_engine_catalog()
   if (!model_id %in% names(catalog) ||
         !task$type %in% catalog[[model_id]]) {

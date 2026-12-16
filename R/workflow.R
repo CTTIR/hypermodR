@@ -240,7 +240,9 @@ hm_predict.hm_fit <- function(object, newdata, ...) {
               "hm_radiometric_mismatch")
   }
   x <- hm_bake(object$recipe, d$values)
-  out <- .hm_predict_engine(object$engine, x, object$workflow$task, ...)
+  out <- if (!is.null(object$engine$temporal_state)) {
+    .hm_predict_temporal(object$engine,x,d$observations)
+  } else .hm_predict_engine(object$engine, x, object$workflow$task, ...)
   if (inherits(out, "hm_prediction")) {
     prediction <- out
   } else {

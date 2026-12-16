@@ -126,6 +126,9 @@
   )) {
     return(dim(x))
   }
+  if (is.list(x) && identical(x$reader, "hv_block") &&
+      is.integer(x$dim) && length(x$dim) == 3L && all(x$dim > 0) &&
+      is.character(x$hash) && length(x$hash) == 1L) return(x$dim)
   if (is.list(x) &&
     identical(x$reader, "rds") &&
     is.character(x$locator) &&
