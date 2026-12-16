@@ -312,12 +312,16 @@ methods::setMethod(
         .hm_abort("Checked blocks require in-bounds windows.")
       }
       original <- qc$stored_quality
+      uncertainty <- qc$uncertainty
       qc <- list(
         valid = qc$valid[r, c, b, f, drop = FALSE],
         spatial = qc$spatial[r, c, f, drop = FALSE],
         band_valid = qc$band_valid[b, f, drop = FALSE],
         quality = qc$quality[r, c, f, drop = FALSE]
       )
+      if (!is.null(uncertainty)) {
+        qc$uncertainty <- uncertainty[r, c, b, f, drop = FALSE]
+      }
       if (!is.null(original)) {
         qc$stored_quality <- original[r, c, f, drop = FALSE]
       }

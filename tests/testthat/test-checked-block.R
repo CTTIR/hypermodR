@@ -488,3 +488,52 @@ test_that("a derived grid keeps the selected original quality plane", {
   b$stored_quality <- matrix(0L, 2, 3)
   expect_error(hm_from_hv_block(b), "quality")
 })
+
+test_that("reference uncertainty follows verified samples only", {
+  b <- spectral_fixture()
+  u <- array(seq_along(b$values) / 100, dim(b$values))
+  b$uncertainty <- u
+  b$provenance$calibration <- list(id = "test")
+  b$frames$calibration_id <- "test"
+  b$frames$frame_flags <- NA_integer_
+  local_mocked_bindings(
+    .hm_reference_validator = function() function(x) identical(x, b)
+  )
+  x <- hm_from_hv_block(b)
+  z <- hm_read_block(x, list(frame_id = c("f2", "f1"), bands = 2L))
+  expect_identical(z$qc$uncertainty, u[, , 2, 2:1, drop = FALSE])
+  expect_true(all(is.na(z$frames$frame_flags)))
+  if (requireNamespace("hyperspectR", quietly = TRUE)) {
+    cube <- hm_as_hsi_cube(x, "a", "f2")
+    expect_identical(
+      cube$metadata$hypermodR$hv_qc$uncertainty,
+      u[, , , 2, drop = FALSE]
+    )
+    expect_true(is.na(cube$metadata$frame_flags))
+    ref <- b
+    ref$provenance$backend <- "tivita"
+    ref$provenance$policy <- "strict"
+    ref$provenance$calibration <- list(
+      contract = "reference-v1", reference_id = "test"
+    )
+    local_mocked_bindings(
+      .hm_reference_validator = function() function(x) identical(x, ref)
+    )
+    cube <- hm_as_hsi_cube(hm_from_hv_block(ref), "a", "f2")
+    expect_true(is.na(cube$metadata$hypermodR$frame_index$frame_flags))
+    expect_null(cube$metadata$frame_flags)
+    expect_identical(hyperspectR::hs_physical(cube)$data, cube$data)
+  }
+  a <- b
+  a$uncertainty[1] <- 42
+  expect_error(hm_from_hv_block(a), "calibration")
+  a <- spectral_fixture()
+  a$frames$calibration_id <- "partial"
+  expect_error(hm_from_hv_block(a), "calibration")
+  a <- spectral_fixture()
+  a$provenance$calibration <- list()
+  expect_error(hm_from_hv_block(a), "calibration")
+  a <- spectral_fixture()
+  a$uncertainty <- u
+  expect_error(hm_from_hv_block(a), "calibration")
+})

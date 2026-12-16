@@ -37,4 +37,7 @@ Source integrity and reader compatibility are checked on open. Do not share
 objects containing private resolver paths. Repeated slots must be reduced to
 unique identities before import. Unknown support remains explicit in
 \code{hm_read_block(x)$qc}. Existing spatial validity remains a separate field.
+Checked reference blocks require hypervideoR for verification. The selected
+standard uncertainties are available in the uncertainty field of the QC
+record. Keep the original receipt to verify the parent block.
 }

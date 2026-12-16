@@ -198,6 +198,9 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
   p$hv_qc <- z$qc
   if (!is.null(z$qc)) {
     p$hv_qc$valid <- z$qc$valid[, , ord, , drop = FALSE]
+    if (!is.null(z$qc$uncertainty)) {
+      p$hv_qc$uncertainty <- z$qc$uncertainty[, , ord, , drop = FALSE]
+    }
     p$hv_qc$band_valid <- z$qc$band_valid[ord, , drop = FALSE]
   }
   p$native_band_map <- b
@@ -244,8 +247,22 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
       m$scale_applied <- TRUE
     }
     m$value_unit <- q$unit
-    m$frame_flags <- p$frame_index$frame_flags
-    m$stored_flags <- p$frame_index$stored_flags
+    # The validated TIVITA reference uses external QA. Keep absent device
+    # flags in the original frame record without manufacturing clear flags.
+    external <- !is.null(z$qc$uncertainty) &&
+      identical(p$product$backend, "tivita") &&
+      identical(p$product$policy, "strict") &&
+      identical(p$product$calibration$contract, "reference-v1") &&
+      identical(
+        p$product$calibration$reference_id,
+        p$frame_index$calibration_id
+      ) &&
+      all(is.na(p$frame_index$frame_flags)) &&
+      all(is.na(p$frame_index$stored_flags))
+    if (!external) {
+      m$frame_flags <- p$frame_index$frame_flags
+      m$stored_flags <- p$frame_index$stored_flags
+    }
     m$native_quality <- matrix(z$qc$quality, nrow(mask), ncol(mask))
     if (!is.null(z$qc$stored_quality)) {
       m$stored_quality <- matrix(z$qc$stored_quality, nrow(mask), ncol(mask))

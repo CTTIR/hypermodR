@@ -6,6 +6,9 @@
 #' objects containing private resolver paths. Repeated slots must be reduced to
 #' unique identities before import. Unknown support remains explicit in
 #' `hm_read_block(x)$qc`. Existing spatial validity remains a separate field.
+#' Checked reference blocks require hypervideoR for verification. The selected
+#' standard uncertainties are available in the uncertainty field of the QC
+#' record. Keep the original receipt to verify the parent block.
 #' @param block A plain spectral block with values and logical valid arrays in
 #'   row, column, band, slot order, spatial, quality and band_valid masks,
 #'   frames and bands tables, geometry, quantity and provenance.
@@ -36,6 +39,7 @@ hm_from_hv_block <- function(block, observations = NULL) {
     .hm_abort("Inconsistent block dimensions.")
   }
   .hm_native_support(block)
+  uncertainty <- .hm_reference_uncertainty(block)
   if (is.null(block$geometry$transform)) {
     .hm_abort("A regular spatial grid is required.")
   }
@@ -67,6 +71,7 @@ hm_from_hv_block <- function(block, observations = NULL) {
     radiometric_unit = block$quantity$unit,
     hv_qc = unclass(block)[c("valid", "spatial", "quality", "band_valid")]
   )
+  p$hv_qc$uncertainty <- uncertainty
   p$hv_qc$spatial <- spatial
   p$hv_qc$stored_quality <- original
   .hm_hv_build(frames, f, observations, block$bands, g, p)
@@ -281,4 +286,27 @@ hm_as_dataset.hv_sequence <- function(
     )
   }
   TRUE
+}
+
+# A receipt must be verified before selecting any part of the source.
+.hm_reference_uncertainty <- function(b) {
+  if (
+    !"uncertainty" %in% names(b) &&
+      !"calibration" %in% names(b$provenance) &&
+      !"calibration_id" %in% names(b$frames)
+  ) {
+    return(NULL)
+  }
+  check <- .hm_reference_validator()
+  u <- b[["uncertainty"]]
+  if (!isTRUE(check(b)) || !is.double(u) ||
+        !identical(dim(u), dim(b$values))) {
+    .hm_abort("Invalid reference calibration or uncertainty.")
+  }
+  u
+}
+
+.hm_reference_validator <- function() {
+  .hm_require("hypervideoR")
+  .hm_reader_api("hypervideoR", "hv_validate_calibration")
 }
