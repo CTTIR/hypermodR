@@ -29,12 +29,13 @@ Rows and cols are unique integer source-grid indices; out-of-grid
 values request NA padding marked invalid. Bands are valid positive 1-based
 indices. Select exactly one acquisition; sequence frames retain requested
 order.
-Variable grids must be read one frame at a time. Validity requires every
-selected
-band finite and any declared spatial mask TRUE. The byte check bounds
-planned
-output allocation, not total resident memory; RDS sources have a separate
-bounded deserialization admission check.
+Read variable grids one frame at a time. Pooling requires finite samples
+and positive support for every selected band, pixel and frame. Checked
+blocks retain unknowns in \code{qc}. With a native support policy the result
+describes stored values only. Direct Cubert measurements with unresolved
+quality remain available for inspection but cannot enter pooling.
+The byte check bounds planned output allocation. RDS sources have a
+separate bounded deserialisation admission check.
 }
 \examples{
 image <- hm_dataset(

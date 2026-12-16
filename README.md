@@ -3,9 +3,12 @@ hypermodR
 
 <picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="man/figures/logo-with-name-dark.png" /><img src="man/figures/logo-with-name.png" align="right" alt="hypermodR logo" width="120" height="139" /></picture>
 
+Zenodo DOI reserved for the release: `10.5281/zenodo.24426396` (not yet
+published).
 
-Zenodo DOI reserved for the release: `10.5281/zenodo.24426396` (not yet published).
-
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral
+imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/)
+· [hyperloom](https://github.com/CTTIR/hyperloom)
 
 hypermodR brings hyperspectral data, train-only preprocessing, grouped
 modelling and explicit evaluation into one R workflow. It is development
@@ -13,7 +16,7 @@ software for research. Executable interfaces, technical qualification
 and scientific validity are separate states. No clinical performance or
 general instrument compatibility is claimed.
 
-| Route | Current scope | Qualification boundary | 
+| Route | Current scope | Qualification boundary |
 |----|----|----|
 | R models | Grouped statistical, chemometric and conventional learning adapters | Synthetic tests; optional R engines require their packages |
 | Data bridges | S4 datasets/sequences, S3 source conversion and bounded blocks | Synthetic and companion fixtures; camera profiles remain unqualified |
@@ -41,7 +44,7 @@ Python, download weights or start a server. The package is not presented
 as a CRAN release. Read the installed runtime setup article with
 `vignette("backends-and-installation", package = "hypermodR")`.
 
-## A complete synthetic workflow
+## Quickstart
 
 The task is continuous response prediction from eight synthetic spectral
 bands (500–850 nm, arbitrary radiometric units). Subjects are the
@@ -127,18 +130,39 @@ registry entry is not an executable or qualified model.
 vLLM serves compatible language/vision models; it does not execute these
 native HSI architectures.
 
+### Open the Shiny workbench
+
+Install the optional packages once and launch the local app in an
+interactive R session.
+
 ``` r
-install.packages(c("shiny", "bslib", "callr", "zip"))
-hm_app()
+install.packages(c("shiny", "bslib", "callr", "processx", "zip"))
+hypermodR::hm_app()
 ```
 
-The local app offers a synthetic example and reproducible exports
-through the same task, workflow, split and run APIs. Its bounded fitting
-jobs require Linux; other systems can inspect imported data and use
-supported core models directly through the R API, as above. Automated
-runtime resolution additionally requires Linux x86_64. Read the
-installed workbench guide with
-`vignette("shiny-workbench", package = "hypermodR")`.
+Choose **Open synthetic example** to inspect 96 spectra from twelve
+subjects. Review **Quality & geometry** and keep `subject_id` as the
+grouping column in **Regions & task**. Bounded fitting jobs require
+Linux with `taskset`, `prlimit` and `timeout`. Other hosts can inspect
+data and prepare a configuration, then fit supported models directly
+with `hm_fit()`. Automated runtime resolution requires Linux x86_64.
+
+## Guides
+
+| Guide | What you will learn |
+|----|----|
+| [Grouped regression](https://github.com/CTTIR/hypermodR/blob/main/vignettes/hypermodR.Rmd) | Train a model, evaluate a held-out fold and read back a saved run. |
+| [Shiny workbench](https://github.com/CTTIR/hypermodR/blob/main/vignettes/shiny-workbench.Rmd) | Review a source, configure a model and export results locally. |
+| [Data exchange](https://github.com/CTTIR/hypermodR/blob/main/vignettes/data-and-interoperability.Rmd) | Connect datasets and sequences to package interfaces. |
+| [TIVITA scans](https://github.com/CTTIR/hypermodR/blob/main/vignettes/tivita-workflows.Rmd) | Check the declared orientation of a synthetic measurement. |
+| [Cubert video](https://github.com/CTTIR/hypermodR/blob/main/vignettes/cubert-video.Rmd) | Respect elapsed time and keep related frames together in evaluation. |
+| [Interpretable models](https://github.com/CTTIR/hypermodR/blob/main/vignettes/interpretable-models.Rmd) | Examine band coefficients under a fitted preprocessing recipe. |
+| [Machine learning](https://github.com/CTTIR/hypermodR/blob/main/vignettes/machine-learning.Rmd) | Use a grouped split for nearest-neighbour prediction. |
+| [Validation](https://github.com/CTTIR/hypermodR/blob/main/vignettes/validation-and-reliability.Rmd) | Check classification scores and grouped uncertainty. |
+| [Neural models](https://github.com/CTTIR/hypermodR/blob/main/vignettes/deep-and-foundation-models.Rmd) | Distinguish model declarations from executable adapters. |
+| [Runtime setup](https://github.com/CTTIR/hypermodR/blob/main/vignettes/backends-and-installation.Rmd) | Inspect capabilities and review optional runtime requirements. |
+| [Extensions](https://github.com/CTTIR/hypermodR/blob/main/vignettes/extending-hypermodR.Rmd) | Build a dataset adapter for a new class. |
+| [Recorded sequences](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/hypervideoR.Rmd) | Inspect original slots, missing frames and quality masks before analysis. |
 
 ## Scientific use and the Spectralverse programme
 

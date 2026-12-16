@@ -231,16 +231,25 @@ hm_predict.hm_fit <- function(object, newdata, ...) {
     )
   }
   if (is.null(object$input_radiometric_unit)) {
-    .hm_abort("Fitted radiometric unit is unavailable; refit this workflow.",
-              "hm_radiometric_mismatch")
+    .hm_abort(
+      "Fitted radiometric unit is unavailable; refit this workflow.",
+      "hm_radiometric_mismatch"
+    )
   }
-  if (!identical(object$input_radiometric_unit,
-                 d$provenance$radiometric_unit)) {
-    .hm_abort("Prediction radiometric unit differs from training.",
-              "hm_radiometric_mismatch")
+  if (
+    !identical(object$input_radiometric_unit, d$provenance$radiometric_unit)
+  ) {
+    .hm_abort(
+      "Prediction radiometric unit differs from training.",
+      "hm_radiometric_mismatch"
+    )
   }
   x <- hm_bake(object$recipe, d$values)
-  out <- .hm_predict_engine(object$engine, x, object$workflow$task, ...)
+  out <- if (!is.null(object$engine$temporal_state)) {
+    .hm_predict_temporal(object$engine, x, d$observations)
+  } else {
+    .hm_predict_engine(object$engine, x, object$workflow$task, ...)
+  }
   if (inherits(out, "hm_prediction")) {
     prediction <- out
   } else {

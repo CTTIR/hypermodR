@@ -11,10 +11,10 @@
 #'   observations and band metadata; recorded content identity must still match
 #'   on reimport. Explicit observations override restored identities.
 #'   hyperannotatR conversion uses a bounded public tile and records
-#'   manifest/revision identity. CUVIS session enumeration and SDK scaling
-#' remain
-#'   blocked pending source-backed fixtures. Conversion does not infer
-#' calibration.
+#'   manifest/revision identity. For annotation tiles supply rows, cols and
+#'   bands in profile. CUVIS sessions require hypervideoR for local reopening.
+#'   Stored measurement reads require all three bounded selections in profile
+#'   and a unique physical slot. Conversion does not infer calibration.
 #' @examples
 #' \donttest{
 #' if (requireNamespace("hyperspectR", quietly = TRUE)) {
@@ -50,8 +50,12 @@ hm_as_dataset.default <- function(x, profile = NULL, ...) {
   restoration <- x$metadata$hypermodR
   restoration$cube_identity <- NULL
   .hm_hash(list(
-    data = x$data, wavelengths = x$wavelengths, fwhm = x$fwhm,
-    mask = x$mask, restoration = restoration
+    data = x$data,
+    wavelengths = x$wavelengths,
+    fwhm = x$fwhm,
+    mask = x$mask,
+    restoration = restoration,
+    metadata = x$metadata[setdiff(names(x$metadata), "hypermodR")]
   ))
 }
 #' @rdname hm_as_dataset
@@ -100,6 +104,28 @@ hm_as_dataset.hsi_cube <- function(
         identical(dim(native[[1L]]), dim(mask)) &&
         isTRUE(all((native[[1L]] & !is.na(native[[1L]])) == mask))) {
     mask <- native[[1L]]
+  }
+  if (!bound && identical(x$metadata$source, "Cubert")) {
+    q <- x$metadata$native_quality
+    shape <- dim(x$data)[1:2]
+    if (!is.null(q) && (!is.numeric(q) || !identical(dim(q), shape))) {
+      .hm_abort("Incompatible Cubert quality plane.", "hm_source_error")
+    }
+    stored <- x$metadata$stored_flags
+    supported <- if (is.null(q) || !isTRUE(x$metadata$frame_flags == 0) ||
+                       (!is.null(stored) && !isTRUE(stored == 0))) {
+      matrix(FALSE, dim(x$data)[1], dim(x$data)[2])
+    } else {
+      q == 0 & !is.na(q)
+    }
+    original <- x$metadata[["stored_quality"]]
+    if (!is.null(original)) {
+      if (!is.numeric(original) || !identical(dim(original), shape)) {
+        .hm_abort("Incompatible original quality plane.", "hm_source_error")
+      }
+      supported <- supported & !is.na(original) & original == 0
+    }
+    mask <- if (is.null(mask)) supported else mask & supported
   }
   p$spatial_masks <- list(mask)
   b <- data.frame(wavelength = x$wavelengths)
@@ -167,7 +193,16 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
   }
   b <- z$band_map
   ord <- order(b$wavelength)
-  p <- x@provenance
+  p <- z$provenance
+  if (!is.null(z$frames)) p$frame_index <- z$frames
+  p$hv_qc <- z$qc
+  if (!is.null(z$qc)) {
+    p$hv_qc$valid <- z$qc$valid[, , ord, , drop = FALSE]
+    if (!is.null(z$qc$uncertainty)) {
+      p$hv_qc$uncertainty <- z$qc$uncertainty[, , ord, , drop = FALSE]
+    }
+    p$hv_qc$band_valid <- z$qc$band_valid[ord, , drop = FALSE]
+  }
   p$native_band_map <- b
   p$sorted_to_native <- b$native_index[ord]
   p$inverse_sort <- order(ord)
@@ -176,7 +211,7 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     m <- list()
   }
   p$companion_metadata <- NULL
-  p$geometry <- x@geometry
+  p$geometry <- if (!is.null(x@provenance$hv_source)) z$geometry else x@geometry
   p$source_observations <- z$observations
   fwhm <- if ("fwhm" %in% names(b) &&
                 all(is.finite(b$fwhm))) {
@@ -193,7 +228,52 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     }
     mask <- x@provenance$spatial_masks[[i]]
   }
+  if (!is.null(z$qc)) {
+    mask <- matrix(z$qc$spatial, dim(z$values)[1], dim(z$values)[2])
+  }
   p$spatial_masks <- list(mask)
+  if (!is.null(z$qc)) {
+    q <- p$quantity
+    # Values from the reader are already in the declared output units.
+    # A native profile may describe a gain without having applied it.
+    if (identical(q$unit, "native")) {
+      m$processing_mode <- "native"
+      m$encoding <- "native"
+      m$scale_applied <- FALSE
+    } else if (isTRUE(q$applied) && identical(q$domain, "reflectance") &&
+                 identical(q$unit, "fraction")) {
+      m$processing_mode <- "reflectance"
+      m$encoding <- "fraction"
+      m$scale_applied <- TRUE
+    }
+    m$value_unit <- q$unit
+    # The validated TIVITA reference uses external QA. Keep absent device
+    # flags in the original frame record without manufacturing clear flags.
+    external <- !is.null(z$qc$uncertainty) &&
+      identical(p$product$backend, "tivita") &&
+      identical(p$product$policy, "strict") &&
+      identical(p$product$calibration$contract, "reference-v1") &&
+      identical(
+        p$product$calibration$reference_id,
+        p$frame_index$calibration_id
+      ) &&
+      all(is.na(p$frame_index$frame_flags)) &&
+      all(is.na(p$frame_index$stored_flags))
+    if (!external) {
+      m$frame_flags <- p$frame_index$frame_flags
+      m$stored_flags <- p$frame_index$stored_flags
+    }
+    m$native_quality <- matrix(z$qc$quality, nrow(mask), ncol(mask))
+    if (!is.null(z$qc$stored_quality)) {
+      m$stored_quality <- matrix(z$qc$stored_quality, nrow(mask), ncol(mask))
+    }
+  }
+  if (identical(p$adapter, "cuvis.r")) {
+    m$processing_mode <- "native"
+    m$frame_flags <- p$frame_flags
+    m$native_quality <- p$quality
+    mask <- matrix(z$valid, dim(z$values)[1], dim(z$values)[2])
+  }
   m$hypermodR <- p
   if (!is.null(mask)) {
     # hyperspectR (>= 0.2.0) rejects NA in masks. Unknown pixels are not

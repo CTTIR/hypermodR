@@ -1,6 +1,8 @@
 ---
 title: "Conventional machine learning"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: hsi-vignette.css
 vignette: >
   %\VignetteIndexEntry{Conventional machine learning}
   %\VignetteEngine{knitr::rmarkdown}
@@ -35,6 +37,9 @@ resource_files:
 library(hypermodR)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 ```
+
+**CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
+
 This task predicts synthetic response with grouped nearest neighbours. Subjects
 are independent units; proximity in a fitted spectral space has no causal
 interpretation. A fixed k is illustrative and is not selected on held-out rows.

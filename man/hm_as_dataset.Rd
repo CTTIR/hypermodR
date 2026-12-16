@@ -57,10 +57,10 @@ geometry. A cube exported by this package also retains selected-frame
 observations and band metadata; recorded content identity must still match
 on reimport. Explicit observations override restored identities.
 hyperannotatR conversion uses a bounded public tile and records
-manifest/revision identity. CUVIS session enumeration and SDK scaling
-remain
-blocked pending source-backed fixtures. Conversion does not infer
-calibration.
+manifest/revision identity. For annotation tiles supply rows, cols and
+bands in profile. CUVIS sessions require hypervideoR for local reopening.
+Stored measurement reads require all three bounded selections in profile
+and a unique physical slot. Conversion does not infer calibration.
 }
 \examples{
 \donttest{

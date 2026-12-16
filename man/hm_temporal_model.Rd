@@ -20,6 +20,17 @@ An hm_model_spec with a separate package reference identity.
 \description{
 Declare a causal temporal reference
 }
+\details{
+Use hm_fit with a temporal task and numeric frame features indexed
+by sequence_id and strictly increasing timestamp in seconds within each
+acquisition, clock and segment. For a prediction supply the complete
+observed prefix. Each call resets the worker. Limit each group to 512
+rows. Set option hypermodR.temporal_python to an existing interpreter
+with CPU PyTorch and NumPy. Install the optional processx package.
+Training uses Adam with epochs (default 10) and rate (default 0.001).
+Loss averages mean squared errors equally across groups. Weights persist
+as numeric arrays. Prediction requires the same PyTorch version.
+}
 \examples{
 task <- hm_task("y", "temporal", "sequence", "subject_id")
 spec <- hm_temporal_model("gru", task)
