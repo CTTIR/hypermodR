@@ -35,6 +35,7 @@ hm_from_hv_block <- function(block, observations = NULL) {
   ) {
     .hm_abort("Inconsistent block dimensions.")
   }
+  .hm_native_support(block)
   if (is.null(block$geometry$transform)) {
     .hm_abort("A regular spatial grid is required.")
   }
@@ -47,8 +48,16 @@ hm_from_hv_block <- function(block, observations = NULL) {
   frames <- lapply(seq_len(d[4]), function(i) {
     array(block$values[, , , i], d[1:3])
   })
+  spatial <- block$spatial
+  original <- block[["stored_quality"]]
+  if (!is.null(original)) {
+    if (!is.numeric(original) || !identical(dim(original), dim(spatial))) {
+      .hm_abort("Incompatible original quality plane.")
+    }
+    spatial <- spatial & original == 0L
+  }
   masks <- lapply(seq_len(d[4]), function(i) {
-    matrix(block$spatial[, , i], d[1], d[2])
+    matrix(spatial[, , i], d[1], d[2])
   })
   p <- list(
     adapter = "hypervideoR",
@@ -58,6 +67,8 @@ hm_from_hv_block <- function(block, observations = NULL) {
     radiometric_unit = block$quantity$unit,
     hv_qc = unclass(block)[c("valid", "spatial", "quality", "band_valid")]
   )
+  p$hv_qc$spatial <- spatial
+  p$hv_qc$stored_quality <- original
   .hm_hv_build(frames, f, observations, block$bands, g, p)
 }
 
@@ -138,6 +149,10 @@ hm_as_dataset.hv_sequence <- function(
   if (!is.null(profile$space) && !identical(profile$space, "storage")) {
     .hm_abort("Lazy model reads require storage coordinates.")
   }
+  if (identical(profile$policy, "native") &&
+      !is.null(profile$values) && !identical(profile$values, "native")) {
+    .hm_abort("Conditional native support requires native values.")
+  }
   sources <- lapply(x$frames$slot, function(i) {
     list(
       reader = "hv_block",
@@ -209,7 +224,15 @@ hm_as_dataset.hv_sequence <- function(
   )
   piece <- hm_from_hv_block(z, obs)
   out <- hm_read_block(piece)
-  out$frames <- x@frame_index[f, , drop = FALSE]
+  # Keep the original clock diagnostics and attach the actual read policy.
+  original <- x@frame_index[f, , drop = FALSE]
+  if (!identical(out$frames$frame_id, original$frame_id)) {
+    .hm_abort("Unexpected frame selection.", "hm_source_error")
+  }
+  for (field in c("support_scope", "support_reason", "frame_flags", "request")) {
+    if (!is.null(z$frames[[field]])) original[[field]] <- z$frames[[field]]
+  }
+  out$frames <- original
   out$band_map <- .hm_band_map(x, b)
   out$geometry$source_window <- list(rows = r, cols = c)
   out$geometry$source_dimensions <- x@provenance$hv_source$shape[1:2]
@@ -225,4 +248,28 @@ hm_as_dataset.hv_sequence <- function(
     )
   }
   getExportedValue(package, symbol)
+}
+
+# Verify the portable native-v1 receipt without opening a device or SDK.
+.hm_native_support <- function(b) {
+  p <- b$provenance
+  f <- b$frames
+  if (!identical(p$policy, "native") && is.null(p[["support"]]) &&
+      is.null(p$support_digest) && is.null(f$support_scope) &&
+      is.null(f$support_reason)) return(FALSE)
+  evidence <- list(scope = "native", calibrated = FALSE, rule = "native-v1")
+  quantity <- list(domain = "unknown", unit = "native", gain = NA_real_,
+                   offset = NA_real_, applied = FALSE)
+  key <- digest::digest(list(
+    p$product, f$support_reason, f$frame_flags, f$slot, f$time,
+    b$quality, b$valid, b$spatial, b$band_valid
+  ), algo = "sha256", serializeVersion = 2L)
+  if (!identical(p$policy, "native") || !identical(p[["support"]], evidence) ||
+      !identical(f$support_scope, rep("native", nrow(f))) ||
+      !is.character(f$support_reason) || anyNA(f$support_reason) ||
+      any(!nzchar(f$support_reason)) || !identical(b$quantity, quantity) ||
+      !identical(key, p$support_digest)) {
+    .hm_abort("Missing or inconsistent native support. Read the original block again.")
+  }
+  TRUE
 }

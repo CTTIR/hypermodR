@@ -171,6 +171,7 @@ test_that("stored slot adapters verify source selection and frame flags", {
   z <- hm_as_dataset(m, profile)
   expect_identical(z@provenance$frame_flags, 2L)
   expect_identical(z@provenance$quality, q)
+  expect_error(hm_pool(z), "eligible")
   expect_identical(z@provenance$spatial_masks[[1]], q == 0L)
   expect_equal(z@geometry$origin, c(7, 3))
   expect_identical(z@sources[[1]], a)
@@ -337,4 +338,139 @@ test_that("temporal windows enforce causal intervals before splitting", {
   z <- split_at(prediction_at = 1:4, label_available_at = 2:5)
   expect_identical(z$train, 1L)
   expect_identical(z$test, 3:4)
+})
+
+test_that("pooling intersects support only for requested bands and frames", {
+  b <- spectral_fixture()
+  b$valid[1, 1, 1, 1] <- NA
+  b$valid[2, 1, 1, 1] <- FALSE
+  b$band_valid[2, 1] <- NA
+  b$frames$frame_flags <- c(0L, 80L)
+  b$valid[, , , 2] <- NA
+  x <- hm_from_hv_block(b)
+  expect_false(any(hm_read_block(x)$valid))
+  expect_error(hm_pool(x), "eligible")
+  z <- hm_pool(x, selection = list(bands = 1L))
+  expect_equal(z$provenance$eligible_pixels, 4)
+  expect_equal(as.vector(z$values), mean(3:6))
+  expect_identical(z$provenance$frames$frame_flags, c(0L, 80L))
+  expect_true(is.na(hm_read_block(x)$qc$valid[1, 1, 1, 1]))
+})
+
+
+native_fixture <- function(b) {
+  b$provenance$policy <- "native"
+  b$provenance$support <- list(scope = "native", calibrated = FALSE,
+                               rule = "native-v1")
+  b$frames$support_scope <- "native"
+  b$quantity <- list(domain = "unknown", unit = "native", gain = NA_real_,
+                     offset = NA_real_, applied = FALSE)
+  f <- b$frames
+  b$provenance$support_digest <- digest::digest(list(
+    b$provenance$product, f$support_reason, f$frame_flags, f$slot, f$time,
+    b$quality, b$valid, b$spatial, b$band_valid
+  ), algo = "sha256", serializeVersion = 2L)
+  b
+}
+
+test_that("conditional support cannot be relabelled as physical", {
+  b <- spectral_fixture()
+  b$provenance$policy <- "native"
+  b$provenance$support <- list(scope = "native", calibrated = FALSE)
+  b$frames$support_scope <- "native"
+  expect_error(hm_from_hv_block(b), "native")
+  b$frames$frame_flags <- 80L
+  b$frames$support_reason <- "conditional"
+  b <- native_fixture(b)
+  changed <- b
+  changed$valid[1, 1, 1, 1] <- FALSE
+  expect_error(hm_from_hv_block(changed), "native")
+  x <- hm_from_hv_block(b)
+  expect_equal(hm_pool(x)$provenance$eligible_pixels, 12)
+  skip_if_not_installed("hyperspectR")
+  a <- hm_as_hsi_cube(x, "a", "f1")
+  expect_identical(a$metadata$processing_mode, "native")
+  expect_identical(a$metadata$frame_flags, 80L)
+  expect_identical(a$metadata$hypermodR$product$support, b$provenance$support)
+  b <- spectral_fixture()
+  b$frames$frame_flags <- 0L
+  b$quantity$unit <- "fraction"
+  b$quantity$applied <- TRUE
+  y <- hm_as_hsi_cube(hm_from_hv_block(b), "a", "f2")
+  expect_identical(y$metadata$processing_mode, "reflectance")
+  expect_identical(hyperspectR::hs_physical(y)$data, y$data)
+})
+
+test_that("a lazy selection retains support scope and the original frame warning", {
+  b <- spectral_fixture()
+  desc <- structure(list(
+    frames = b$frames, bands = b$bands, shape = dim(b$values),
+    source_sha256 = b$provenance$source_sha256, interpretation = "v1",
+    quantity = b$quantity, backend = "memory"
+  ), class = "hv_sequence")
+  b$frames$support_scope <- "native"
+  b$frames$support_reason <- c("unverified", "flagged")
+  b$frames$frame_flags <- c(0L, 80L)
+  b <- native_fixture(b)
+  api <- list(
+    hv_validate = function(x) TRUE, hv_open = function(x, resolver) x,
+    hv_close = function(h) NULL,
+    hv_read_block = function(h, policy, ...) {
+      expect_identical(policy, "native")
+      b
+    }
+  )
+  local_mocked_bindings(
+    .hm_require = function(package) invisible(TRUE),
+    .hm_reader_api = function(package, symbol) api[[symbol]]
+  )
+  expect_error(hm_as_dataset(desc, list(policy = "native", values = "physical")),
+               "native")
+  z <- hm_read_block(hm_as_dataset(desc, list(policy = "native")))
+  expect_identical(z$frames$support_scope, b$frames$support_scope)
+  expect_identical(z$frames$support_reason, b$frames$support_reason)
+  expect_identical(z$frames$frame_flags, b$frames$frame_flags)
+})
+
+test_that("a static Cubert import cannot bypass strict model support", {
+  skip_if_not_installed("hyperspectR")
+  a <- hyperspectR::hsi_cube(array(1:4, c(1, 2, 2)), c(500, 600),
+    metadata = list(source = "Cubert", frame_flags = 0L))
+  expect_error(hm_pool(hm_as_dataset(a)), "eligible")
+  a$metadata$native_quality <- matrix(c(24L, 0L), 1)
+  expect_equal(as.vector(hm_pool(hm_as_dataset(a))$values), c(2, 4))
+  a$metadata$frame_flags <- 80L
+  expect_error(hm_pool(hm_as_dataset(a)), "eligible")
+})
+
+test_that("a reprocessed Cubert measurement retains source warnings", {
+  skip_if_not_installed("hyperspectR")
+  a <- hyperspectR::hsi_cube(array(1:4, c(1, 2, 2)), c(500, 600),
+    metadata = list(source = "Cubert", frame_flags = 0L, stored_flags = 2L,
+                    native_quality = matrix(0L, 1, 2)))
+  expect_error(hm_pool(hm_as_dataset(a)), "eligible")
+})
+
+test_that("original and processed quality jointly restrict static import", {
+  skip_if_not_installed("hyperspectR")
+  a <- hyperspectR::hsi_cube(array(1:6, c(1, 3, 2)), c(500, 600),
+    metadata = list(source = "Cubert", frame_flags = 0L, stored_flags = 0L,
+                    native_quality = matrix(c(0L, 24L, 0L), 1),
+                    stored_quality = matrix(c(24L, 0L, 0L), 1)))
+  expect_equal(as.vector(hm_pool(hm_as_dataset(a))$values), c(3, 6))
+})
+
+test_that("a derived grid keeps the selected original quality plane", {
+  b <- spectral_fixture()
+  b$stored_quality <- array(0L, dim(b$quality))
+  b$stored_quality[1, 2, 2] <- 24L
+  x <- hm_from_hv_block(b)
+  z <- hm_read_block(x, list(frame_id = "f2", rows = 1L, cols = 2L))
+  expect_identical(z$qc$stored_quality, array(24L, c(1, 1, 1)))
+  expect_false(z$valid[1])
+  skip_if_not_installed("hyperspectR")
+  a <- hm_as_hsi_cube(x, "a", "f2")
+  expect_identical(a$metadata$stored_quality, b$stored_quality[, , 2])
+  b$stored_quality <- matrix(0L, 2, 3)
+  expect_error(hm_from_hv_block(b), "quality")
 })

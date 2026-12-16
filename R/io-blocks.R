@@ -131,12 +131,13 @@ methods::setMethod(
 #'   values request NA padding marked invalid. Bands are valid positive 1-based
 #'   indices. Select exactly one acquisition; sequence frames retain requested
 #' order.
-#'   Variable grids must be read one frame at a time. Validity requires every
-#' selected
-#'   band finite and any declared spatial mask TRUE. The byte check bounds
-#' planned
-#'   output allocation, not total resident memory; RDS sources have a separate
-#'   bounded deserialization admission check.
+#'   Read variable grids one frame at a time. Pooling requires finite samples
+#'   and positive support for every selected band, pixel and frame. Checked
+#'   blocks retain unknowns in `qc`. With a native support policy the result
+#'   describes stored values only. Direct Cubert measurements with unresolved
+#'   quality remain available for inspection but cannot enter pooling.
+#'   The byte check bounds planned output allocation. RDS sources have a
+#'   separate bounded deserialisation admission check.
 #' @examples
 #' image <- hm_dataset(
 #'   array(seq_len(60), c(3, 5, 4)),
@@ -310,12 +311,35 @@ methods::setMethod(
       if (length(ir) != length(r) || length(ic) != length(c)) {
         .hm_abort("Checked blocks require in-bounds windows.")
       }
+      original <- qc$stored_quality
       qc <- list(
         valid = qc$valid[r, c, b, f, drop = FALSE],
         spatial = qc$spatial[r, c, f, drop = FALSE],
         band_valid = qc$band_valid[b, f, drop = FALSE],
         quality = qc$quality[r, c, f, drop = FALSE]
       )
+      if (!is.null(original)) {
+        qc$stored_quality <- original[r, c, f, drop = FALSE]
+      }
+      # Unknown support remains in qc, but cannot enter pooling. Intersect
+      # only the requested bands, including singleton and reordered windows.
+      for (j in seq_along(f)) {
+        if (!all(qc$band_valid[, j] %in% TRUE)) {
+          valid[, , j] <- FALSE
+          next
+        }
+        for (k in seq_along(b)) {
+          valid[, , j] <- valid[, , j] & qc$valid[, , k, j] %in% TRUE
+        }
+      }
+    }
+    if (!is.null(x@bands$valid) && !all(x@bands$valid[b] %in% TRUE)) {
+      valid[] <- FALSE
+    }
+    if (identical(x@provenance$adapter, "cuvis.r") &&
+        (!isTRUE(x@provenance$frame_flags == 0) ||
+          is.null(x@provenance$quality))) {
+      valid[] <- FALSE
     }
     list(
       frames = if (methods::is(x, "HMSequence")) {

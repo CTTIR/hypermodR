@@ -180,7 +180,8 @@ hm_pool <- function(x, mask = NULL, method = "mean", selection = list()) {
   list(
     values = matrix(values, nrow = 1),
     band_map = block$band_map, provenance = list(
-      source = block$provenance, method = method, eligible_pixels = n,
+      source = block$provenance, frames = block$frames,
+      method = method, eligible_pixels = n,
       weights = rep(1 / n, n),
       mask_hash = .hm_hash(valid),
       track = "native"

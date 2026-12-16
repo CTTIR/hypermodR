@@ -105,6 +105,28 @@ hm_as_dataset.hsi_cube <- function(
         isTRUE(all((native[[1L]] & !is.na(native[[1L]])) == mask))) {
     mask <- native[[1L]]
   }
+  if (!bound && identical(x$metadata$source, "Cubert")) {
+    q <- x$metadata$native_quality
+    if (!is.null(q) && (!is.numeric(q) ||
+        !identical(dim(q), dim(x$data)[1:2]))) {
+      .hm_abort("Incompatible Cubert quality plane.", "hm_source_error")
+    }
+    stored <- x$metadata$stored_flags
+    supported <- if (is.null(q) || !isTRUE(x$metadata$frame_flags == 0) ||
+                     (!is.null(stored) && !isTRUE(stored == 0))) {
+      matrix(FALSE, dim(x$data)[1], dim(x$data)[2])
+    } else {
+      q == 0 & !is.na(q)
+    }
+    original <- x$metadata[["stored_quality"]]
+    if (!is.null(original)) {
+      if (!is.numeric(original) || !identical(dim(original), dim(x$data)[1:2])) {
+        .hm_abort("Incompatible original quality plane.", "hm_source_error")
+      }
+      supported <- supported & !is.na(original) & original == 0
+    }
+    mask <- if (is.null(mask)) supported else mask & supported
+  }
   p$spatial_masks <- list(mask)
   b <- data.frame(wavelength = x$wavelengths)
   if (!is.null(p$sorted_to_native) &&
@@ -172,7 +194,7 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
   b <- z$band_map
   ord <- order(b$wavelength)
   p <- z$provenance
-  p$frame_index <- z$frames
+  if (!is.null(z$frames)) p$frame_index <- z$frames
   p$hv_qc <- z$qc
   if (!is.null(z$qc)) {
     p$hv_qc$valid <- z$qc$valid[, , ord, , drop = FALSE]
@@ -207,6 +229,34 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     mask <- matrix(z$qc$spatial, dim(z$values)[1], dim(z$values)[2])
   }
   p$spatial_masks <- list(mask)
+  if (!is.null(z$qc)) {
+    q <- p$quantity
+    # Values from the reader are already in the declared output units.
+    # A native profile may describe a gain without having applied it.
+    if (identical(q$unit, "native")) {
+      m$processing_mode <- "native"
+      m$encoding <- "native"
+      m$scale_applied <- FALSE
+    } else if (isTRUE(q$applied) && identical(q$domain, "reflectance") &&
+               identical(q$unit, "fraction")) {
+      m$processing_mode <- "reflectance"
+      m$encoding <- "fraction"
+      m$scale_applied <- TRUE
+    }
+    m$value_unit <- q$unit
+    m$frame_flags <- p$frame_index$frame_flags
+    m$stored_flags <- p$frame_index$stored_flags
+    m$native_quality <- matrix(z$qc$quality, nrow(mask), ncol(mask))
+    if (!is.null(z$qc$stored_quality)) {
+      m$stored_quality <- matrix(z$qc$stored_quality, nrow(mask), ncol(mask))
+    }
+  }
+  if (identical(p$adapter, "cuvis.r")) {
+    m$processing_mode <- "native"
+    m$frame_flags <- p$frame_flags
+    m$native_quality <- p$quality
+    mask <- matrix(z$valid, dim(z$values)[1], dim(z$values)[2])
+  }
   m$hypermodR <- p
   if (!is.null(mask)) {
     # hyperspectR (>= 0.2.0) rejects NA in masks. Unknown pixels are not
