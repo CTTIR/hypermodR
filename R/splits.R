@@ -35,7 +35,7 @@
     )
   ))
 }
-.hm_components <- function(obs, groups) {
+.hm_components <- function(obs, groups, aliases = NULL) {
   n <- nrow(obs)
   parent <- seq_len(n)
   root <- function(i) {
@@ -67,6 +67,12 @@
             1) {
         for (j in ids[-1]) merge(ids[1], j)
       }
+    }
+  }
+  if (!is.null(aliases)) {
+    edges <- .hm_alias_edges(aliases, obs, groups)
+    for (i in seq_len(nrow(edges))) {
+      merge(edges[i, 1L], edges[i, 2L])
     }
   }
   if (all(

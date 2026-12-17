@@ -62,6 +62,7 @@ reference:
   - hm_spectralearth
   - hm_spectralgpt
   - hm_split
+  - hm_external_split
   - hm_stream
   - hm_stream_cancel
   - hm_stream_push

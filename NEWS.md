@@ -1,3 +1,9 @@
+# hypermodR (development version)
+
+- `hm_external_split()` protects a fixed external assessment cohort and
+  checks declared aliases across datasets. Fitting checks the identity
+  records and partition again before using the retained development rows.
+
 # hypermodR 0.1.0
 
 - Documentation uses British English (`Language: en-GB`); code identifiers and argument names are unchanged.

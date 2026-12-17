@@ -476,6 +476,15 @@ summary.hm_fit <- function(object, ...) {
   }
   obs <- data$observations
   groups <- .hm_split_groups(obs, task)
+  if (identical(split$design, "external") || !is.null(split[["external"]])) {
+    expected <- hm_external_split(
+      obs, task, split$external, split$aliases, split$overlap
+    )
+    if (!identical(split, expected)) {
+      .hm_abort("External partition or identities changed.", "hm_split_error")
+    }
+    return(expected)
+  }
   component <- .hm_components(obs, groups)
   if (length(intersect(component[train], component[test]))) {
     .hm_abort(

@@ -95,6 +95,32 @@ source rights, transfer performance and clinical intended use need independent
 evidence. No protocol validation alone establishes scientific qualification.
 
 
+## Keep an external cohort intact
+
+Suppose a second site assigned another code to a returning subject.
+Record that link before scoring. The default policy stops on overlap.
+Here the protocol keeps the complete second site and removes every linked
+development row. In this example the first two subjects are independent
+and the third appears under two different identifiers.
+
+```{r fixed-external}
+links <- data.frame(field = "subject_id", left = "unit_3", right = "unit_4")
+holdout <- hm_external_split(
+  reference, task, reference$subject_id == "unit_4",
+  aliases = links, overlap = "exclude_training"
+)
+holdout[c("train", "excluded", "test")]
+stopifnot(identical(holdout$excluded, 3L))
+```
+
+The two retained rows both have label `a`, so they cannot train a two-class
+classifier. Check all training labels and count independent subjects after
+exclusions. For a larger study, group inner validation by the retained
+connected components, estimate preprocessing and temperature scaling there,
+then freeze the workflow before evaluating the external cohort. Report the
+number of exclusions alongside results by site, camera and acquisition mode.
+An external cohort without an identity crosswalk can still contain duplicates.
+
 ## Trace what happens when predictions are withheld
 
 Compute the error among retained cases only. The least confident of the
