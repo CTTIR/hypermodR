@@ -48,7 +48,11 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    # Leave time for the action to report or cancel a slow Pages deployment.
+    timeout-minutes: 20
     permissions:
       pages: write
       id-token: write
@@ -59,3 +63,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5.0.1
+        with:
+          timeout: 900000
