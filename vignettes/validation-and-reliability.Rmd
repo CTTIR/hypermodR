@@ -110,7 +110,10 @@ holdout <- hm_external_split(
   aliases = links, overlap = "exclude_training"
 )
 holdout[c("train", "excluded", "test")]
-stopifnot(identical(holdout$excluded, 3L))
+if (!identical(holdout$excluded, 3L)) {
+  cli::cli_abort("Expected to exclude the linked third subject.",
+                 class = "hm_example_error")
+}
 ```
 
 The two retained rows both have label `a`, so they cannot train a two-class
