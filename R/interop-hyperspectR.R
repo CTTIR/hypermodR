@@ -129,6 +129,20 @@ hm_as_dataset.hsi_cube <- function(
   }
   p$spatial_masks <- list(mask)
   b <- data.frame(wavelength = x$wavelengths)
+  evidence <- x$metadata[["wavelength_evidence"]]
+  if (!is.null(evidence)) b$wavelength_evidence <- evidence
+  if (identical(x$metadata[["wavelengths_known"]], FALSE) ||
+        identical(evidence, "nominal") || identical(evidence, "unavailable")) {
+    if (identical(evidence, "nominal")) b$nominal_nm <- b$wavelength
+    b$wavelength <- NA_real_
+    b$availability <- "unavailable"
+    if (is.null(evidence)) b$wavelength_evidence <- "unavailable"
+  }
+  selected <- x$metadata[["selection"]][["bands"]]
+  if (!is.null(selected)) {
+    if (length(selected) != nrow(b)) .hm_abort("Stale band selection.")
+    b$native_index <- selected
+  }
   if (!is.null(p$sorted_to_native) &&
         length(p$sorted_to_native) ==
           nrow(b)) {
@@ -192,6 +206,12 @@ hm_as_hsi_cube <- function(x, acquisition_id, frame_id = NULL, ...) {
     .hm_abort("Select one frame.")
   }
   b <- z$band_map
+  if (anyNA(b$wavelength)) {
+    .hm_abort(
+      paste("Cube export requires explicit wavelengths.",
+            "Use hm_read_block() for native band indices.")
+    )
+  }
   ord <- order(b$wavelength)
   p <- z$provenance
   if (!is.null(z$frames)) p$frame_index <- z$frames

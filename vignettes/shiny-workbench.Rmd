@@ -109,3 +109,33 @@ installation are explicit user actions.
 Each new runtime resolution clears the terms checkbox. Review its displayed
 notices and check it again before installing; review of an earlier resolution
 does not authorize the new set of artefacts.
+
+## Reproduce the import checks in a script
+
+Before fitting, compare the units in the import summary with the
+observation count. The following table exposes unequal replication
+and nonfinite spectra without displaying individual source identifiers
+outside this synthetic example.
+
+```{r import-ledger}
+spectra <- hm_spectra(x)
+id <- spectra$observations$subject_id
+complete <- rowSums(!is.finite(spectra$values)) == 0
+ledger <- table(id, complete)
+if (nrow(ledger) != 12 || sum(ledger) != 96 || !all(complete)) {
+  cli::cli_abort("Review the imported observations before fitting.")
+}
+ledger
+task <- hm_task("response", "regression", "spectrum", "subject_id")
+split <- hm_split(x, task, folds = 3L, inner_folds = 2L, seed = 7L)
+vapply(split$folds, function(f) {
+  if (length(intersect(id[f$train], id[f$test]))) {
+    cli::cli_abort("A subject occurs on both sides of the split.")
+  }
+  length(unique(id[f$test]))
+}, integer(1))
+```
+
+The script fixes three outer folds and seed 7. Match the configuration
+and observation identities before comparing it with an exported run.
+Do not infer agreement from matching observation counts alone.

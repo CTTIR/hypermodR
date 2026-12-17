@@ -38,6 +38,11 @@ hm_from_hv_block <- function(block, observations = NULL) {
   ) {
     .hm_abort("Inconsistent block dimensions.")
   }
+  if (!is.null(block$provenance[["observation_sha256"]])) {
+    .hm_require("hypervideoR")
+    check <- .hm_reader_api("hypervideoR", "hv_validate_block")
+    if (!isTRUE(check(block))) .hm_abort("Invalid observation receipt.")
+  }
   .hm_native_support(block)
   uncertainty <- .hm_reference_uncertainty(block)
   if (is.null(block$geometry$transform)) {

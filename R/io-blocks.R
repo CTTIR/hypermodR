@@ -290,6 +290,15 @@ methods::setMethod(
           c(1, 2),
           all
         )
+        support <- x@provenance$companion_metadata[["sample_valid"]]
+        if (!is.null(support)) {
+          if (!is.logical(support) || !identical(unname(dim(support)), d)) {
+            .hm_abort("Invalid per-sample support grid.")
+          }
+          for (k in b) {
+            usable <- usable & support[r[ir], c[ic], k] %in% TRUE
+          }
+        }
         mask <- x@provenance$spatial_masks[[f[j]]]
         if (!is.null(mask)) {
           selected_mask <- mask[r[ir], c[ic], drop = FALSE]

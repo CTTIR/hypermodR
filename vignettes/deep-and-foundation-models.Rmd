@@ -76,3 +76,35 @@ roles/group IDs, bound epochs, retain numeric artefacts and run adapter-specific
 parity. Do not run a model from a documentation build. GPU/Metal/ROCm/WSL,
 PEFT, quantization and scientific transfer are not qualified by CPU reference
 tests. See the runtime article before enabling any external execution.
+
+## Demonstrate the information lost in a preview
+
+Two synthetic spectra differ only at 720 nm. A three-channel rendering
+discards precisely that feature, so a model receiving the previews alone
+cannot distinguish the two inputs. The original source digests still differ.
+
+```{r lost-feature, fig.width=6.7, fig.height=4.3, fig.alt="Two spectra coincide at the three displayed bands and differ at a discarded 720 nm band."}
+nm <- c(450, 520, 610, 720, 810)
+a <- array(rep(c(.18, .35, .50, .30, .40), each = 6), c(2, 3, 5))
+b <- a
+b[, , 4] <- .74
+show_three <- function(scene, id) {
+  hm_render_hsi(scene, nm, c(3, 2, 1), c(0, 1), source_id = id)
+}
+first <- show_three(a, "first")
+second <- show_three(b, "second")
+if (!identical(first$image, second$image) ||
+      identical(first$manifest$input_digest, second$manifest$input_digest)) {
+  cli::cli_abort("The preview control failed.")
+}
+matplot(nm, cbind(a[1, 1, ], b[1, 1, ]), type = "b", lwd = 2,
+        col = c("#1565C0", "#C35314"), pch = c(1, 16), cex = 1.1,
+        xlab = "Wavelength (nm)", ylab = "Synthetic value",
+        main = "Identical previews hide a spectral difference")
+legend("topleft", c("First spectrum", "Second spectrum"),
+       col = c("#1565C0", "#C35314"), lty = 1:2, pch = c(1, 16), bty = "n")
+nm[first$manifest$discarded_bands]
+```
+
+Archive the manifest with any auxiliary rendering. A three-channel
+result cannot establish full-spectrum model equivalence.

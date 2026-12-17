@@ -84,3 +84,40 @@ bounded_status <- if (identical(Sys.info()[["sysname"]], "Linux")) {
 }
 cat(bounded_status)
 ```
+
+## Compare a fixed baseline on exactly the same observations
+
+Hold the split fixed and compare the three-neighbour prediction with
+linear regression. Use identical spectra and preprocessing rules. Each
+line in the paired display belongs to one held-out subject.
+
+```{r paired-errors, fig.width=6.5, fig.height=4.2, fig.alt="Paired mean absolute errors of nearest neighbours and linear regression, with one line per held-out synthetic subject."}
+baseline <- hm_workflow(
+  task, hm_recipe(list(list(type = "scale"))), hm_model_spec("lm", task)
+)
+p1 <- hm_predict(fit, test)
+p2 <- hm_predict(hm_fit(baseline, x, split), test)
+obs <- test$observations
+paired <- hm_compare(
+  list(hm_evaluate(p1, obs), hm_evaluate(p2, obs)),
+  unit = "subject_id", draws = 50L, seed = 12L
+)
+mae <- function(p) {
+  tapply(abs(p$values - obs$response), obs$subject_id, mean)
+}
+by_subject <- cbind(neighbours = mae(p1), linear = mae(p2))
+if (nrow(by_subject) != length(unique(obs$subject_id))) {
+  cli::cli_abort("Subject support changed.")
+}
+matplot(1:2, t(by_subject), type = "b", lty = 1, pch = 19, lwd = 2,
+        col = grDevices::hcl.colors(nrow(by_subject), "Dark 3"),
+        xaxt = "n", xlab = "", ylab = "Mean absolute error",
+        main = "Same subjects, two fixed models")
+axis(1, at = 1:2, labels = c("Three neighbours", "Linear regression"))
+paired$metrics
+```
+
+The metric difference is nearest neighbours minus linear regression.
+A negative difference favours the first model for error metrics. This
+one fold provides a descriptive comparison. Use the inner folds for any
+decision about the number of neighbours.

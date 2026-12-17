@@ -98,3 +98,29 @@ artefacts and unsupported platforms fail explicitly. Repeat installs verify
 integrity; interrupted staging and ownership locks are not silently stolen.
 No Windows, macOS, GPU or named upstream model qualification follows from this
 article. No installation is triggered by loading the package or opening the app.
+
+## Check model readiness offline
+
+A machine may list a reference architecture without an installed worker.
+Compare the registry with the runtime report before reserving resources.
+This example intentionally supplies no backend. It makes no network
+requests and starts no external process.
+
+```{r offline-admission}
+models <- hm_models()
+engine <- vapply(models, function(m) m$candidate_backend, character(1))
+status <- vapply(models, function(m) m$package_status, character(1))
+inventory <- as.data.frame(table(engine, status))
+inventory[inventory$Freq > 0, ]
+report <- hm_check_backend("reference:cnn1d")
+if (report$availability != "unavailable" ||
+      report$parity != "not_established" ||
+      isTRUE(report$scientific_qualification)) {
+  cli::cli_abort("An unbound worker was reported as qualified.")
+}
+report
+```
+
+Keep the registry snapshot and runtime receipt with the analysis.
+A successful installation still needs an independent numerical
+comparison on the intended hardware.

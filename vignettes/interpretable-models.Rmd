@@ -113,6 +113,31 @@ identifiability. Baselines, scattering, endmember ambiguity, priors, random
 effects and reference calibration need task-specific justification. Unsupported
 coefficient retrieval raises a typed error rather than inventing uncertainty.
 
+## Reconstruct the prediction from fitted coordinates
+
+A coefficient applies to the scaled feature learned from the training
+fold. Reapply that transformation, add the intercept and verify the
+prediction. The colour indicates the sign of the fitted contribution
+for a one-unit increase in a scaled feature.
+
+```{r weights, fig.width=7, fig.height=4.3, fig.alt="Fitted regression coefficients at eight synthetic band centres. Teal bars are positive and orange bars are negative."}
+beta <- coef(fit)
+scaled <- hm_bake(fit$recipe, heldout$values)
+manual <- drop(scaled %*% beta[-1L]) + beta[1L]
+if (max(abs(manual - prediction$values)) > 1e-8) {
+  cli::cli_abort("The reconstructed predictions differ.")
+}
+barplot(beta[-1L], names.arg = data@bands$wavelength,
+        col = ifelse(beta[-1L] >= 0, "#00796B", "#C35314"), border = NA,
+        xlab = "Synthetic band centre (nm)", ylab = "Scaled coefficient",
+        main = "Model weights after training-fold scaling", las = 1)
+abline(h = 0, col = "#173451")
+```
+
+Repeat this check after changing the recipe. A rotation or derivative
+can change the meaning of every coefficient. Use physical band labels
+only when the fitted features still correspond to those bands.
+
 ## Supplied physical and residual models
 
 `hm_physics_kernel()` declares an explicit forward/inverse pair. The

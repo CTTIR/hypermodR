@@ -89,3 +89,29 @@ test_that(
     expect_identical(hm_as_dataset(y)@provenance$spatial_masks, list(mask))
   }
 )
+
+test_that("unsupported sample cells and nominal centres stay distinct", {
+  skip_if_not_installed("hyperspectR")
+  d <- c(3L, 4L, 3L)
+  support <- array(TRUE, d)
+  support[1:2, 1, 1] <- c(FALSE, NA)
+  b <- c(2L, 4L, 6L)
+  x <- hyperspectR::hsi_cube(
+    array(seq_len(prod(d)), d), c(505, 515, 525),
+    metadata = list(
+      wavelengths_known = FALSE, wavelength_evidence = "nominal",
+      selection = list(bands = b), sample_valid = support
+    )
+  )
+  y <- hm_as_dataset(x)
+  expect_identical(y@bands$native_index, b)
+  expect_identical(y@bands$nominal_nm, x$wavelengths)
+  expect_true(all(is.na(y@bands$wavelength)))
+  expect_true(all(y@bands$availability == "unavailable"))
+  expect_equal(sum(hm_read_block(y)$valid), 10)
+  expect_equal(sum(hm_read_block(y, list(bands = 2L))$valid), 12)
+  expect_equal(hm_pool(y)$values[1], mean(3:12))
+  expect_error(hm_as_hsi_cube(y, "image"), "explicit wavelengths")
+  x$metadata$sample_valid <- support[, , 1]
+  expect_error(hm_read_block(hm_as_dataset(x)), "support")
+})
