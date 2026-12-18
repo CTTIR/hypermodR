@@ -64,6 +64,8 @@ reference:
   - hm_spectralgpt
   - hm_split
   - hm_external_split
+  - hm_transfer_fit
+  - hm_transfer_report
   - hm_stream
   - hm_stream_cancel
   - hm_stream_push
