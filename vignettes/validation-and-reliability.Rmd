@@ -40,9 +40,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-This exact-value example evaluates four synthetic classification observations.
-Subjects are the independent units; the score is a pooled descriptive estimand,
-not a clinical or external validation claim.
+Four synthetic classification observations are evaluated in this exact-value
+example. Subjects are the independent units; the score is a pooled descriptive
+estimand, not a clinical or external validation claim.
 
 ```{r known-metrics}
 task <- hm_task("truth", "classification", "spectrum", "subject_id")
@@ -97,11 +97,11 @@ evidence. No protocol validation alone establishes scientific qualification.
 
 ## Keep an external cohort intact
 
-Suppose a second site assigned another code to a returning subject.
-Record that link before scoring. The default policy stops on overlap.
-Here the protocol keeps the complete second site and removes every linked
-development row. In this example the first two subjects are independent
-and the third appears under two different identifiers.
+Suppose a second site assigned another code to a returning subject. Record
+that link before scoring. The default policy stops on overlap. Under this
+protocol, the second site is retained in full and every linked development row
+is removed. In this example the first two subjects are independent and the
+third appears under two different identifiers.
 
 ```{r fixed-external}
 links <- data.frame(field = "subject_id", left = "unit_3", right = "unit_4")
@@ -175,11 +175,11 @@ so the largest of the four scores defines the threshold. Requesting
 include every class and withhold every decision. More frames from those
 subjects cannot repair the shortage of independent units.
 
-The target below has no labels during prediction. Each row gets a set of
-classes inside the threshold. Only a singleton yields a retained label.
-An empty set marks a spectrum far from all centres. Several candidates
-indicate an ambiguous spectrum. `values` always contains the nearest label,
-including on withheld rows. Use `retained_label` for selective decisions.
+No labels are available for the target during prediction. Each row gets a set
+of classes inside the threshold. Only a singleton yields a retained label. An
+empty set marks a spectrum far from all centres. Several candidates indicate
+an ambiguous spectrum. `values` always contains the nearest label, including
+on withheld rows. Use `retained_label` for selective decisions.
 
 ```{r transfer-predict}
 truth <- target$observations

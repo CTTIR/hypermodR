@@ -40,9 +40,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The task is synthetic continuous regression; subjects are independent units.
-Band coefficients describe the fitted coordinate system, not causal tissue
-properties. Scaling and all learned transformations use training rows only.
+In this synthetic continuous regression example, subjects constitute the
+independent units. Band coefficients describe the fitted coordinate system,
+not causal tissue properties. Scaling and all learned transformations use
+training rows only.
 
 ```{r workflow}
 data <- hm_example(seed = 42L)
@@ -168,5 +169,6 @@ hm_model_spec(
 )$model_id
 ```
 
-This deliberately simple law illustrates an interface, not radiative transport,
-validated tissue chromophores or independently calibrated concentrations.
+This deliberately simplified law serves to illustrate the interface. It does
+not represent radiative transport, validated tissue chromophores or
+independently calibrated concentrations.

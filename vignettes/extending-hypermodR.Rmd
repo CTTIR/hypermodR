@@ -40,9 +40,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Extensions must preserve identity, units, input semantics and explicit failures.
-This small local S3 bridge demonstrates conversion to the public S4 container;
-it is not a registration of a new qualified camera or model backend.
+Extensions must preserve identity, units, input semantics and explicit
+failures. A small local S3 bridge illustrates conversion to the public S4
+container; it is not a registration of a new qualified camera or model
+backend.
 
 ```{r adapter}
 hm_as_dataset.example_spectra <- function(x, profile = NULL, ...) {

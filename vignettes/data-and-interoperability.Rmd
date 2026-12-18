@@ -40,9 +40,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The task is lossless access to synthetic spectra. Observation IDs identify rows;
-subjects identify independent biological units. Wavelengths are in nm. S3
-conversion and S4 access are separate contracts.
+The objective is to access the synthetic spectra without loss of information.
+Observation IDs identify individual rows, whereas subjects represent the
+independent biological units. Wavelengths are in nm. S3 conversion and S4
+access are separate contracts.
 
 ```{r containers}
 x <- hm_example()

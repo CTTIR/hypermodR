@@ -40,11 +40,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-hypermodR brings hyperspectral data, train-only preprocessing, grouped modelling
-and explicit evaluation into one R workflow. It is development software for
-research. Executable interfaces, technical qualification and scientific validity
-are separate states. No clinical performance or general instrument compatibility
-is claimed.
+In hypermodR, the analysis of hyperspectral data comprises train-only
+preprocessing, grouped modelling and explicit evaluation within a single R
+workflow. It is development software for research. Executable interfaces,
+technical qualification and scientific validity are separate states. No
+clinical performance or general instrument compatibility is claimed.
 
 | Route | Current scope | Qualification boundary |
 |---|---|---|
@@ -126,9 +126,9 @@ support; it does not turn a zero-containing interval into a significance claim.
 ## Inspect every held-out subject
 
 Repeat the fixed workflow on the other folds. Each spectrum should appear
-once. Plot residuals by subject so a systematic offset in one group cannot
-hide behind a single pooled error. The order follows the synthetic subject
-identifiers.
+once. Examine residuals separately for each subject. A single pooled error can
+obscure a systematic offset in one group. The order follows the synthetic
+subject identifiers.
 
 ```{r subject-residuals, fig.width=7, fig.height=4.4, fig.alt="Held-out residuals for twelve synthetic subjects, with a zero line and one box per subject."}
 results <- lapply(splits$folds, function(part) {
