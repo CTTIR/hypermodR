@@ -40,9 +40,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-This task predicts synthetic response with grouped nearest neighbours. Subjects
+The synthetic response is predicted using grouped nearest neighbours. Subjects
 are independent units; proximity in a fitted spectral space has no causal
-interpretation. A fixed k is illustrative and is not selected on held-out rows.
+interpretation. A fixed k is illustrative and is not selected on held-out
+rows.
 
 ```{r knn}
 x <- hm_example()
@@ -117,7 +118,7 @@ axis(1, at = 1:2, labels = c("Three neighbours", "Linear regression"))
 paired$metrics
 ```
 
-The metric difference is nearest neighbours minus linear regression.
-A negative difference favours the first model for error metrics. This
-one fold provides a descriptive comparison. Use the inner folds for any
-decision about the number of neighbours.
+The metric difference is nearest neighbours minus linear regression. A
+negative difference favours the first model for error metrics. This one fold
+provides a descriptive comparison. Base the choice of the number of neighbours
+on the inner folds.

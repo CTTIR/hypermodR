@@ -40,9 +40,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-Model declarations do not download weights or import upstream Python. This
-example makes named classification specifications only; no pretrained inference
-or scientific result is produced.
+Model declarations do not download weights or import upstream Python. Only
+named classification specifications are constructed in this example; no
+pretrained inference or scientific result is produced.
 
 ```{r named-contracts}
 task <- hm_task("class", "classification", "image", "subject_id")
@@ -79,9 +79,9 @@ tests. See the runtime article before enabling any external execution.
 
 ## Demonstrate the information lost in a preview
 
-Two synthetic spectra differ only at 720 nm. A three-channel rendering
-discards precisely that feature, so a model receiving the previews alone
-cannot distinguish the two inputs. The original source digests still differ.
+Two synthetic spectra differ only at 720 nm. This feature is lost in the
+three-channel rendering. A model receiving only the previews therefore cannot
+distinguish the two inputs. The original source digests still differ.
 
 ```{r lost-feature, fig.width=6.7, fig.height=4.3, fig.alt="Two spectra coincide at the three displayed bands and differ at a discarded 720 nm band."}
 nm <- c(450, 520, 610, 720, 810)

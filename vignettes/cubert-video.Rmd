@@ -40,10 +40,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The task is bounded framewise prediction from synthetic feature vectors.
-Recordings, and any connected subjects, must remain together in evaluation.
-Time is elapsed seconds, not frame number. This example preserves unequal
-intervals and makes no SDK, instrument-rate or learned temporal claim.
+The example illustrates bounded framewise prediction from synthetic feature
+vectors. Recordings, and any connected subjects, must remain together in
+evaluation. Time is expressed in elapsed seconds. Frame numbers are not used
+as time values. The unequal intervals are preserved. No claim is made
+regarding the SDK, instrument rate or learned temporal behaviour.
 
 ```{r stream}
 stream <- hm_stream(function(frame, timestamp) mean(frame), max_frames = 4L)
@@ -125,9 +126,9 @@ The cross marks an exclusion along the axis. It contributes no measured
 zero. Choose gap limits from the protocol. A mean over all six frames
 would erase these boundaries and ignore the irregular intervals.
 
-For a real scan or video, replace the fixture with the unmodified result
-of `hypervideoR::hv_read_block()` from the
+For a real scan or video, replace the fixture with the unmodified result of
+`hypervideoR::hv_read_block()` from the
 [recorded replay guide](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd).
-The adapter verifies a native observation receipt before selection.
-Use `frame_id` to select frames and retain the original `slot` for reporting.
-Group related frames and overlapping windows together during validation.
+The adapter verifies a native observation receipt before selection. Select
+frames by `frame_id` and retain the original `slot` for reporting. Group
+related frames and overlapping windows together during validation.

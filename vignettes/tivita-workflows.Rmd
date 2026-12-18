@@ -40,9 +40,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-This example checks source orientation, not a camera. The only admitted profile
-here is a synthetic y,x,band declaration. Tissue, Mini and Surgery device/export
-profiles require independent calibration and reference-output evidence.
+The assessment is confined to source orientation and does not test the camera.
+Only a synthetic y,x,band declaration is accepted as a profile in this
+example. Tissue, Mini and Surgery device/export profiles require independent
+calibration and reference-output evidence.
 
 ```{r tivita}
 measurement <- list(
@@ -103,8 +104,8 @@ legend("topleft", c("Row 2, column 3", "Supported mean"),
 
 ### Compare a profiled reader with native storage
 
-The bundled SpecCube is small enough to verify against its complete
-native array. A nominal axis stays available for auditing. It cannot
+The small size of the supplied SpecCube permits verification against the
+complete native array. A nominal axis stays available for auditing. It cannot
 establish measured wavelengths for a physical model.
 
 ```{r bundled-scan, eval=requireNamespace("tivis.r", quietly=TRUE) && "tivis_profile" %in% getNamespaceExports("tivis.r")}

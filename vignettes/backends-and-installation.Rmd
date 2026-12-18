@@ -40,8 +40,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The core R workflow needs no Python runtime. Capability inspection is offline
-and does not install anything. A capability probe is not model qualification.
+The core R workflow does not require a Python runtime. Available capabilities
+are assessed offline without installing additional software. A capability
+probe is not model qualification.
 
 ```{r capabilities}
 hm_backend_capabilities()

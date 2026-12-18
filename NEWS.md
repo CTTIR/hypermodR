@@ -1,5 +1,10 @@
 # hypermodR (development version)
 
+- `hm_transfer_fit()` fits a regularised spectral classifier with equal
+  weighting by class and connected source component. `hm_predict()` withholds
+  labels on empty and ambiguous sets. `hm_transfer_report()` shows risk,
+  retention and whole-component inclusion together.
+
 - `hm_external_split()` protects a fixed external assessment cohort and
   checks declared aliases across datasets. Fitting checks the identity
   records and partition again before using the retained development rows.

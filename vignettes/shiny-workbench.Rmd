@@ -40,9 +40,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The workbench uses the same R objects and numerical functions. Its synthetic
-example predicts continuous response with subject-grouped folds. Opening the
-app does not install runtimes or download weights.
+The workbench uses the same R objects and numerical functions. In the
+synthetic example, a continuous response is predicted using subject-grouped
+folds. Opening the app does not install runtimes or download weights.
 
 ```{r app-state}
 state <- hm_app_state()
@@ -112,10 +112,9 @@ does not authorize the new set of artefacts.
 
 ## Reproduce the import checks in a script
 
-Before fitting, compare the units in the import summary with the
-observation count. The following table exposes unequal replication
-and nonfinite spectra without displaying individual source identifiers
-outside this synthetic example.
+Before fitting, compare the units in the import summary with the observation
+count. The table identifies unequal replication and nonfinite spectra without
+displaying individual source identifiers outside the synthetic example.
 
 ```{r import-ledger}
 spectra <- hm_spectra(x)

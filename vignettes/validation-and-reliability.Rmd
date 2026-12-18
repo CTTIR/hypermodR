@@ -40,9 +40,9 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-This exact-value example evaluates four synthetic classification observations.
-Subjects are the independent units; the score is a pooled descriptive estimand,
-not a clinical or external validation claim.
+Four synthetic classification observations are evaluated in this exact-value
+example. Subjects are the independent units; the score is a pooled descriptive
+estimand, not a clinical or external validation claim.
 
 ```{r known-metrics}
 task <- hm_task("truth", "classification", "spectrum", "subject_id")
@@ -97,11 +97,11 @@ evidence. No protocol validation alone establishes scientific qualification.
 
 ## Keep an external cohort intact
 
-Suppose a second site assigned another code to a returning subject.
-Record that link before scoring. The default policy stops on overlap.
-Here the protocol keeps the complete second site and removes every linked
-development row. In this example the first two subjects are independent
-and the third appears under two different identifiers.
+Suppose a second site assigned another code to a returning subject. Record
+that link before scoring. The default policy stops on overlap. Under this
+protocol, the second site is retained in full and every linked development row
+is removed. In this example the first two subjects are independent and the
+third appears under two different identifiers.
 
 ```{r fixed-external}
 links <- data.frame(field = "subject_id", left = "unit_3", right = "unit_4")
@@ -148,6 +148,83 @@ risk
 A missing risk at zero coverage is essential. Reporting zero there
 would reward a system that never predicts. Select abstention rules
 using development data, then report coverage and errors together.
+
+## Can a retained label still be wrong?
+
+Take the twelve synthetic subjects in `hm_example()`. Reserve the first six
+for estimating class centres and the pooled covariance. Use the next four
+to set a distance threshold. Leave the last two completely out of fitting
+and calibration. In the fitted geometry, each class has equal weight,
+then each connected component within a class has equal weight. More spectra
+from one subject cannot increase that subject's total weight for its class.
+
+```{r transfer-setup}
+demo <- hm_example()
+ids <- demo@observations$observation_id
+source_data <- hm_spectra(demo, list(observation_id = ids[1:80]))
+target <- hm_spectra(demo, list(observation_id = ids[81:96]))
+organ <- hm_task("class", "classification", "spectrum", "subject_id")
+locked <- hm_transfer_fit(source_data, organ, ids[49:80], alpha = .2)
+c(locked$scores, threshold = locked$threshold)
+```
+
+Each calibration subject contributes its largest squared distance to the
+true class. With four subjects and `alpha = .2` the conformal rank is four,
+so the largest of the four scores defines the threshold. Requesting
+`alpha = .1` needs rank five. With only four subjects the classifier must
+include every class and withhold every decision. More frames from those
+subjects cannot repair the shortage of independent units.
+
+No labels are available for the target during prediction. Each row gets a set
+of classes inside the threshold. Only a singleton yields a retained label. An
+empty set marks a spectrum far from all centres. Several candidates indicate
+an ambiguous spectrum. `values` always contains the nearest label, including
+on withheld rows. Use `retained_label` for selective decisions.
+
+```{r transfer-predict}
+truth <- target$observations
+target$observations$class <- NULL
+picked <- hm_predict(locked, target)
+hm_transfer_report(picked, truth)$components
+head(data.frame(nearest = picked$values, issued = picked$retained_label,
+                candidates = rowSums(picked$set), reason = picked$decision))
+```
+
+Now add a wavelength-dependent offset along the synthetic class direction.
+The classifier stays fixed. At an offset of 1.2 it issues eight labels and
+all eight are wrong. At the final offset it issues none, so the error
+fraction has no denominator. These repeated challenges use the same two
+subjects. The horizontal axis measures a synthetic perturbation in arbitrary
+units and cannot be converted into a device tolerance.
+
+```{r transfer-stress, fig.width=6.5, fig.height=4.2, fig.alt="The retained share declines with an additive spectral offset. Errors rise to one among the retained predictions. No risk is drawn where no prediction remains."}
+challenge <- function(offset) {
+  shifted <- target
+  shape <- seq(.2, 1, length.out = ncol(target$values))
+  shifted$values <- sweep(target$values, 2, shape * offset, "+")
+  pred <- hm_predict(locked, shifted)
+  hm_transfer_report(pred, truth)$overall
+}
+offsets <- seq(0, 2.4, by = .2)
+trend <- do.call(rbind, lapply(offsets, challenge))
+colours <- c("#006A70", "#B0401F")
+matplot(offsets, trend[c("retention", "risk")], type = "b", lty = c(1, 2),
+        pch = c(16, 17), col = colours, ylim = c(0, 1), las = 1,
+        xlab = "Added spectral offset", ylab = "Fraction",
+        main = "A single candidate can still be incorrect")
+legend("right", legend = c("Share retained", "Error on retained rows"),
+       col = colours, pch = c(16, 17), lty = c(1, 2), bg = "white")
+trend[c(1, 7, 13), ]
+```
+
+Whole-component prediction set inclusion has a nominal interpretation
+under exchangeable calibration and test components, including their sampling
+protocols. A device, preparation or population shift can break this
+assumption. Check labelled external cohorts and retain low-coverage results.
+The optional `snv = TRUE` removes a constant offset and positive gain from
+each spectrum. It can remove class information and cannot correct this
+wavelength-dependent shift in general. Fix preprocessing, grouping links,
+class definitions and all thresholds before external assessment.
 
 ## Reconstruction coordinates
 
