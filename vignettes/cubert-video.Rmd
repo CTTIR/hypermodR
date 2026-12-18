@@ -40,10 +40,11 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", error = FALSE)
 
 **CTTIR · Hyperspectral imaging** · [hypermodR](https://github.com/CTTIR/hypermodR) · [Suite](https://github.com/CTTIR/hyperloom)
 
-The analysis is restricted to framewise prediction from synthetic feature
+The example illustrates bounded framewise prediction from synthetic feature
 vectors. Recordings, and any connected subjects, must remain together in
-evaluation. Time is elapsed seconds, not frame number. This example preserves
-unequal intervals and makes no SDK, instrument-rate or learned temporal claim.
+evaluation. Time is expressed in elapsed seconds. Frame numbers are not used
+as time values. The unequal intervals are preserved. No claim is made
+regarding the SDK, instrument rate or learned temporal behaviour.
 
 ```{r stream}
 stream <- hm_stream(function(frame, timestamp) mean(frame), max_frames = 4L)
