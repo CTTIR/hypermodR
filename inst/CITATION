@@ -1,6 +1,6 @@
 bibentry(bibtype = "Manual",
   title = "hypermodR: Hyperspectral Modelling and Validation",
-  author = person("R.", "Heller"),
+  author = person("R.", "Heller", comment = c(ORCID = "0000-0001-8006-9742")),
   year = "2026",
   note = paste("R package version", meta$Version),
   url = "https://github.com/CTTIR/hypermodR")
